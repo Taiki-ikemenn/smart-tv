@@ -1,0 +1,26 @@
+name: NHK番組表を更新
+on:
+  schedule:
+    - cron: '30 19 * * *'
+    - cron: '30 3 * * *'
+    - cron: '30 11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/fetch-nhk.mjs
+        env:
+          NHK_API_KEY: ${{ secrets.NHK_API_KEY }}
+      - name: コミット
+        run: |
+          git config user.name "nhk-bot"
+          git config user.email "nhk-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "NHK番組表を更新" && git push)

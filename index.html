@@ -240,8 +240,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 <script>
 (function(){
 'use strict';
-const VERSION='2.0.2';
+const VERSION='2.1.0';
 const CHANGELOG=[
+ {v:'2.1.0',d:'2026-12-27',items:['NHK番組表をGitHub Actionsで自動取得する方式に変更(ブラウザの接続制限を回避)']},
  {v:'2.0.2',d:'2026-12-27',items:['NHK番組表のエラー内容を詳しく表示(設定のNHK番組表の状態を押す)']},
  {v:'2.0.1',d:'2026-12-27',items:['NHK番組表の取得を改善(直接接続できない場合は中継を試し、エラー内容を詳しく表示)']},
  {v:'2.0.0',d:'2026-12-27',items:['ホームに「ニュース」を追加(NHK NEWS WEBの最新記事。分野を切り替えられます)','マスコットは時間と天気だけを、敬語や単語で話すように変更','マスコットの頭の飾りを削除','天気の地域を設定から選べるようにしました']},
@@ -349,7 +350,7 @@ const NHKSV={1:'g1',2:'e1'};
 const NHKAREA=[['130','東京(関東)'],['110','さいたま'],['120','千葉'],['140','横浜'],['100','前橋'],['090','宇都宮'],['080','水戸'],['010','札幌'],['040','仙台'],['230','名古屋'],['270','大阪'],['340','広島'],['400','福岡']];
 const NHKG={'01':'ニュース','02':'スポーツ','03':'情報','04':'ドラマ','05':'音楽','06':'バラエティ','07':'映画','08':'アニメ','09':'ドキュメンタリー','10':'音楽','11':'教育','12':'教育'};
 const RAW={},REAL={},NHK={st:'',err:'',busy:0};
-function nhkOn(){return !!cfg.nhkKey}
+function nhkOn(){return cfg.nhkOn!==false}
 function isReal(n){return nhkOn()&&!!NHKSV[n]&&NHK.st==='ok'}
 function applyChNames(){const on=nhkOn();CH[0].name=on?'NHK総合':'スマテレ総合';CH[0].short=on?'NHK総合':'総合';CH[1].name=on?'NHK Eテレ':'スマテレ教育';CH[1].short=on?'Eテレ':'教育'}
 function nhkJsonp(url){return new Promise((res,rej)=>{const cb='nhkcb'+Math.random().toString(36).slice(2),sc=document.createElement('script');let done=false;
@@ -364,7 +365,11 @@ async function nhkGet(url){
  try{const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));const t=await r.text();if(r.ok){try{const j=JSON.parse(t);if(j&&j.list)return j;dg.push('中継: '+t.slice(0,120))}catch(x){dg.push('中継: JSONではない '+t.slice(0,80))}}else dg.push('中継: HTTP '+r.status+' '+t.slice(0,80))}catch(e){dg.push('中継: '+safe(e))}
  const e=new Error('NHKに接続できませんでした。\n'+dg.join('\n'));e.dg=dg;throw e}
 function loadRaw(date){const k=cfg.nhkArea+'|'+date;if(RAW[k])return RAW[k];
- RAW[k]=Promise.all(Object.keys(NHKSV).map(n=>nhkGet('https://api.nhk.or.jp/v2/pg/list/'+cfg.nhkArea+'/'+NHKSV[n]+'/'+date+'.json?key='+encodeURIComponent(cfg.nhkKey)).then(j=>{const l=(j.list&&j.list[NHKSV[n]])||[];return [+n,l]}))).then(a=>{const o={};a.forEach(x=>o[x[0]]=x[1]);return o});
+ RAW[k]=Promise.all(Object.keys(NHKSV).map(async n=>{const sv=NHKSV[n];let j=null;
+  try{const r=await fetch('data/nhk/'+cfg.nhkArea+'/'+sv+'/'+date+'.json',{cache:'no-cache'});if(r.ok)j=await r.json()}catch(e){}
+  if(!j){if(!cfg.nhkKey)throw new Error('番組表データがまだありません。GitHubのActionsで「NHK番組表を更新」を実行してください。');
+   j=await nhkGet('https://api.nhk.or.jp/v2/pg/list/'+cfg.nhkArea+'/'+sv+'/'+date+'.json?key='+encodeURIComponent(cfg.nhkKey))}
+  return [+n,(j.list&&j.list[sv])||[]]})).then(a=>{const o={};a.forEach(x=>o[x[0]]=x[1]);return o});
  RAW[k].catch(e=>{delete RAW[k]});return RAW[k]}
 function jmin(iso,date){return Math.round((new Date(iso)-new Date(date+'T00:00:00+09:00'))/60000)}
 async function loadReal(date){
@@ -943,7 +948,8 @@ function setRows(){
  cat('天気(マスコット)',['#ffd36a','#c07a10']);
  row('天気の地域',cfg.warea,()=>{cfg.warea=cyc(WAREA.map(a=>a[0]),cfg.warea,1);save();loadWeather()},()=>{cfg.warea=cyc(WAREA.map(a=>a[0]),cfg.warea,-1);save();loadWeather()},'マスコットがしゃべる天気の地域です。天気データ:Open-Meteo');
  cat('NHK番組表(本物)',['#7ac8ff','#1a64d0']);
- row('NHK番組表APIキー',cfg.nhkKey?'設定済み('+cfg.nhkKey.slice(0,4)+'…)':'未設定',null,null,'NHK番組表API(api-portal.nhk.or.jp で無料登録)のキーを入れると、1ch・2chがNHK総合・Eテレの本物の番組表になります。民放はデモ番組のままです。',()=>askText('NHK番組表APIキー(空で削除)',cfg.nhkKey,v=>{cfg.nhkKey=v;save();nhkReset();refreshList(LS.set)},'キーを貼り付け'));
+ row('NHK本物の番組表',cfg.nhkOn!==false?'ON':'OFF',()=>{cfg.nhkOn=cfg.nhkOn===false;save();nhkReset()},()=>{cfg.nhkOn=cfg.nhkOn===false;save();nhkReset()},'ONで1ch・2chがNHK総合・Eテレの本物の番組表になります。データはGitHub Actionsが1日3回自動で取得します。');
+ row('NHK番組表APIキー',cfg.nhkKey?'設定済み('+cfg.nhkKey.slice(0,4)+'…)':'未設定',null,null,'通常は入れなくて大丈夫です(キーはGitHubのSecretsに入れます)。直接取得を試したいときだけ入れます。',()=>askText('NHK番組表APIキー(空で削除)',cfg.nhkKey,v=>{cfg.nhkKey=v;save();nhkReset();refreshList(LS.set)},'キーを貼り付け'));
  row('NHKの地域',(NHKAREA.find(a=>a[0]===cfg.nhkArea)||NHKAREA[0])[1],()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,1);save();nhkReset()},()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,-1);save();nhkReset()},'見る地域を選びます。越谷なら「東京(関東)」です。');
  row('NHK番組表の状態',!cfg.nhkKey?'キー未設定':NHK.busy?'取得中…':NHK.st==='ok'?'取得できています':NHK.st==='err'?'エラー':'未取得',null,null,NHK.err?'エラー内容:'+NHK.err:'タップで取得し直します。番組表データの提供:NHK(NHK番組表API)',()=>{if(!cfg.nhkKey){toast('先にAPIキーを入れてください。');return}if(NHK.err&&!NHK.busy){openModal('<h2>NHK番組表のエラー内容</h2><p style="white-space:pre-wrap;font-size:18px;word-break:break-all">'+esc(NHK.err)+'</p><div class="btns" id="dbt"></div>',cd=>{const b=$('#dbt',cd);const r=el('button','btn','もう一度取得');r.onclick=()=>{closeModal();nhkReset()};b.appendChild(r);const x=el('button','btn g','閉じる');x.onclick=closeModal;b.appendChild(x)});return}nhkReset();toast('取得し直しています。')});
  cat('YouTube',['#ff7a7a','#c01818']);
