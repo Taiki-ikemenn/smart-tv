@@ -276,6 +276,10 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 #stage:not([data-anim=off]) .spin{animation:spin .8s linear infinite}
 #stage:not([data-anim=off]) .tile .i{animation:bob 2.8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#stage .rip,#stage .spk{display:none}}
+#lvTap{position:absolute;left:28px;top:84px;width:68px;height:68px;border-radius:50%;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(20,20,28,.78);color:#fff;border:3px solid rgba(255,255,255,.85);box-shadow:0 4px 12px rgba(0,0,0,.4);opacity:var(--lvbtn,.6);transition:opacity .2s,transform .15s}
+#lvTap .i{width:36px;height:36px;margin:0;stroke-width:2.8}
+#lvTap:active{transform:scale(.88);opacity:1}
+#live.bar #lvTap{opacity:calc(var(--lvbtn,.6)*.5)}
 </style>
 </head>
 <body>
@@ -304,6 +308,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
  <div id="bubble"></div>
  <div id="live"><canvas id="lvcv"></canvas><div id="zapfx"></div><iframe id="lvyt" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe><div id="lvosd"></div>
   <button class="lvb" id="lvMenu"></button>
+  <button id="lvTap" aria-label="メニュー"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div id="lvui">
    <div id="lvtop"><button class="lvb" id="lvBack"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>戻る</button><button class="lvb" id="lvPrev">前のチャンネル</button><button class="lvb" id="lvNext">次のチャンネル</button><div class="sp" style="flex:1"></div><button class="lvb" id="lvGuide"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M3 10h18M3 15h18"/></svg>番組表</button><button class="lvb r" id="lvRsv"><svg class="i" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg>予約</button></div>
    <div id="lvbot"><div id="lvinfo"></div><div id="lvprog"><i></i></div><div id="lvstrip"></div></div>
@@ -317,8 +322,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 <script>
 (function(){
 'use strict';
-const VERSION='2.2.0';
+const VERSION='2.3.0';
 const CHANGELOG=[
+ {v:'2.3.0',d:'2026-12-27',items:['テレビ視聴中に、バーを出すメニューボタンを追加(濃さは設定で変更)']},
  {v:'2.2.0',d:'2026-12-27',items:['アニメーションを大幅に追加(画面の切り替え、リストの登場、ホームの輪のバウンドと波紋、キラキラ、ポップアップ、通知、吹き出し、ライブ画面の出入りとチャンネル切替の効果、マスコットの呼吸など)','設定でアニメーションのON/OFFを切り替えられます']},
  {v:'2.1.0',d:'2026-12-27',items:['NHK番組表をGitHub Actionsで自動取得する方式に変更(ブラウザの接続制限を回避)']},
  {v:'2.0.2',d:'2026-12-27',items:['NHK番組表のエラー内容を詳しく表示(設定のNHK番組表の状態を押す)']},
@@ -349,7 +355,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 /* ===================== 設定 ===================== */
 const KEY='smatere.v1';
-const DEF={anim:!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),theme:'white',safe:95,fs:1,coins:true,clock24:false,bgm:true,bgmVol:60,sfx:true,zoom:1,gridStart:'now',genreColor:true,
+const DEF={lvBtn:60,anim:!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),theme:'white',safe:95,fs:1,coins:true,clock24:false,bgm:true,bgmVol:60,sfx:true,zoom:1,gridStart:'now',genreColor:true,
  chHide:{},chOrder:[1,2,4,5,6,7,8,9],chYT:{},lead:3,auto:false,mascot:true,mname:'ぼうくん',warea:'越谷',voice:true,chat:2,autoUpd:true,lastCh:1,nhkKey:'',nhkArea:'130',ytKey:'',chYTt:{},resv:[],hist:[],lastCheck:0,latest:''};
 let cfg=JSON.parse(JSON.stringify(DEF));
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -1008,6 +1014,7 @@ function setRows(){
  row('デザインテーマ',THEMES.find(t=>t[0]===cfg.theme)[1],()=>{const i=THEMES.findIndex(t=>t[0]===cfg.theme);cfg.theme=THEMES[(i+1)%3][0];save();applyAll()},()=>{const i=THEMES.findIndex(t=>t[0]===cfg.theme);cfg.theme=THEMES[(i+2)%3][0];save();applyAll()},'画面の配色を切り替えます。');
  row('セーフエリア設定',cfg.safe+'%',()=>{cfg.safe=opt([100,95,90,85,80],cfg.safe,1);save();applyAll()},()=>{cfg.safe=opt([100,95,90,85,80],cfg.safe,-1);save();applyAll()},'画面の端が見切れるときは、数字を小さくして内側に寄せます。');
  row('文字の大きさ',{.9:'小',1:'標準',1.12:'大'}[cfg.fs],()=>{cfg.fs=opt([.9,1,1.12],cfg.fs,1);save();applyAll()},()=>{cfg.fs=opt([.9,1,1.12],cfg.fs,-1);save();applyAll()},'文字の大きさを変えます。');
+ row('メニューボタンの濃さ',(cfg.lvBtn||60)+'%',()=>{cfg.lvBtn=Math.min(100,(cfg.lvBtn||60)+10);save();$('#stage').style.setProperty('--lvbtn',cfg.lvBtn/100);refreshList(LS.set)},()=>{cfg.lvBtn=Math.max(10,(cfg.lvBtn||60)-10);save();$('#stage').style.setProperty('--lvbtn',cfg.lvBtn/100);refreshList(LS.set)},'テレビを見ているときに出る、メニュー用の丸いボタンの不透明度です。押すと上下のバーが出ます。');
  tg('アニメーション','anim','画面の切り替えや、ボタンの動きなどのアニメーションを切り替えます。重いときはOFFにしてください。');
  tg('背景のコイン','coins','背景に舞うコインの表示を切り替えます。');
  tg('時計の24時間表示','clock24','OFFで午前/午後の表示になります。');
@@ -1143,9 +1150,10 @@ function lvInfo(){
  liveRsv();
 }
 function liveRsv(){const p=nowProg(LV.ch),nx=nextProg(p),b=$('#lvRsv');b.innerHTML=ic('bell')+(isRsv(nx.id)?'次の番組を予約済み':'次の番組を予約');b.onclick=ev=>{ev.stopPropagation();toggleResv(nx);liveRsv();resetUiT()}}
-function showLvUi(on){LV.ui=on;$('#lvui').classList.toggle('on',on);if(on)resetUiT()}
+function showLvUi(on){LV.ui=on;$('#live').classList.toggle('bar',on);$('#stage').style.setProperty('--lvbtn',(cfg.lvBtn||60)/100);$('#lvui').classList.toggle('on',on);if(on)resetUiT()}
 function resetUiT(){clearTimeout(LV.uiT);LV.uiT=setTimeout(()=>showLvUi(false),7000)}
 $('#lvMenu').onclick=ev=>{ev.stopPropagation();if(LV.tmp)assignYT(LV.tmp,n=>{LV.tmp=null;setCh(n,true);resetUiT()})};
+$('#lvTap').onclick=ev=>{ev.stopPropagation();showLvUi(!LV.ui)};
 $('#lvBack').onclick=ev=>{ev.stopPropagation();exitLive()};
 $('#lvPrev').onclick=ev=>{ev.stopPropagation();zap(-1);resetUiT()};
 $('#lvNext').onclick=ev=>{ev.stopPropagation();zap(1);resetUiT()};
