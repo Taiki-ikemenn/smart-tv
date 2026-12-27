@@ -280,6 +280,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 #lvTap .i{width:36px;height:36px;margin:0;stroke-width:2.8}
 #lvTap:active{transform:scale(.88);opacity:1}
 #live.bar #lvTap{opacity:calc(var(--lvbtn,.6)*.5)}
+#fsBtn{flex:none;width:44px;height:44px;margin-left:14px;border-radius:12px;background:linear-gradient(180deg,#6ad0f6,#2a90d0);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .15s}
+#fsBtn:active{transform:scale(.88)}
+#fsBtn .i{width:26px;height:26px;margin:0;stroke-width:2.6}
 </style>
 </head>
 <body>
@@ -295,7 +298,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
    <div id="gwrap"><div id="ghead"></div><div id="gbody"><div id="grail"></div><div id="gcols"></div></div></div>
   </div>
   <div class="scr" id="s-talk"><div class="list" id="tlist" style="left:42%"></div></div>
-  <div id="bar"><div id="logo"><img src="assets/logo.svg" alt="スマテレ"></div><div id="desc"></div><div id="clock"></div></div>
+  <div id="bar"><div id="logo"><img src="assets/logo.svg" alt="スマテレ"></div><div id="desc"></div><div id="clock"></div><button id="fsBtn" aria-label="全画面"></button></div>
   <div id="guide">
    <button class="gb" id="gOk"><i class="o"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg></i>決定</button>
    <button class="gb" id="gBack"><i class="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></i>戻る</button>
@@ -322,8 +325,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 <script>
 (function(){
 'use strict';
-const VERSION='2.3.0';
+const VERSION='2.3.1';
 const CHANGELOG=[
+ {v:'2.3.1',d:'2026-12-27',items:['下のバーに全画面ボタンを追加']},
  {v:'2.3.0',d:'2026-12-27',items:['テレビ視聴中に、バーを出すメニューボタンを追加(濃さは設定で変更)']},
  {v:'2.2.0',d:'2026-12-27',items:['アニメーションを大幅に追加(画面の切り替え、リストの登場、ホームの輪のバウンドと波紋、キラキラ、ポップアップ、通知、吹き出し、ライブ画面の出入りとチャンネル切替の効果、マスコットの呼吸など)','設定でアニメーションのON/OFFを切り替えられます']},
  {v:'2.1.0',d:'2026-12-27',items:['NHK番組表をGitHub Actionsで自動取得する方式に変更(ブラウザの接続制限を回避)']},
@@ -339,6 +343,7 @@ const $=(s,e)=>(e||document).querySelector(s);
 const $$=(s,e)=>Array.prototype.slice.call((e||document).querySelectorAll(s));
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e};
 const ICON={
+ full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',fullx:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
  dL:'<path d="M11 6l-6 6 6 6M18 6l-6 6 6 6"/>',dR:'<path d="M13 6l6 6-6 6M6 6l6 6-6 6"/>',cL:'<path d="M15 5l-7 7 7 7"/>',cR:'<path d="M9 5l7 7-7 7"/>',
  play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',check:'<path d="M5 12l5 5 9-10"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
@@ -1055,12 +1060,14 @@ function setRows(){
  return R;
 }
 function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement||navigator.standalone||matchMedia('(display-mode: fullscreen)').matches)}
+function fsIcon(){const b=$('#fsBtn');if(b)b.innerHTML=ic(isFull()?'fullx':'full')}
 function toggleFull(){const d=document,e=d.documentElement;
  try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
  else if(e.requestFullscreen||e.webkitRequestFullscreen){const p=(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(p&&p.catch)p.catch(()=>toast('全画面にできませんでした。ホーム画面に追加して開いてください。'))}
  else toast('このブラウザでは全画面にできません。ホーム画面に追加して開いてください。')}catch(x){toast('全画面にできませんでした。')}
  setTimeout(()=>{if(S.scr==='set')refreshList(LS.set)},400)}
-['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{if(S.scr==='set'&&LS.set)refreshList(LS.set)}));
+fsIcon();$('#fsBtn').onclick=ev=>{ev.stopPropagation();ac();toggleFull();setTimeout(fsIcon,500)};
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{fsIcon();if(S.scr==='set'&&LS.set)refreshList(LS.set)}));
 function applyAll(){layout();bgmSync();updateTiles();if(S.scr==='home')placeRing();if(S.scr==='set')refreshList(LS.set);mcv.classList.toggle('on',cfg.mascot&&(S.scr==='home'||S.scr==='talk'));if(!cfg.mascot)bub.classList.remove('on');clockTick()}
 function chRows(){
  const R=[{t:'cat',label:'チャンネル設定',c:['#9ae860','#2c8a14']}];
