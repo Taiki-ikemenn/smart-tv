@@ -136,6 +136,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 #s-search .cnt{position:absolute;right:20px;top:-22px;font-size:19px;color:var(--tx2)}
 .hist{width:92%;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px}
 .hist button{background:rgba(255,255,255,.7);border:2px solid var(--rim);border-radius:18px;padding:4px 14px;font-size:19px;color:#26262b}
+.nrow{min-height:84px}.nrow .pt{width:70px;font-size:18px;text-align:center}
 /* youtube row */
 .yrow{min-height:96px;padding:8px 18px 8px 8px}
 .yrow img{flex:none;width:120px;height:68px;border-radius:8px;object-fit:cover;margin-right:16px;background:#000}
@@ -239,8 +240,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 <script>
 (function(){
 'use strict';
-const VERSION='1.2.0';
+const VERSION='2.0.0';
 const CHANGELOG=[
+ {v:'2.0.0',d:'2026-12-27',items:['ホームに「ニュース」を追加(NHK NEWS WEBの最新記事。分野を切り替えられます)','マスコットは時間と天気だけを、敬語や単語で話すように変更','マスコットの頭の飾りを削除','天気の地域を設定から選べるようにしました']},
  {v:'1.2.0',d:'2026-12-27',items:['NHK番組表APIに対応(1ch=NHK総合、2ch=Eテレの本物の番組表。キーと地域は設定から)','民放チャンネルはこれまでどおりデモ番組']},
  {v:'1.1.1',d:'2026-12-27',items:['設定に「全画面表示」を追加']},
  {v:'1.1.0',d:'2026-12-25',items:['YouTube Data APIに対応(検索で動画・ライブ配信を探して、すぐ見る/チャンネルに割り当て)','文字のマークをやめて、SVGアイコンに統一','かわいい丸ゴシックのフォントに変更','ホーム画面に追加したときのアイコンとロゴを追加','マスコットの顔を線画っぽく変更']},
@@ -267,7 +269,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ===================== 設定 ===================== */
 const KEY='smatere.v1';
 const DEF={theme:'white',safe:95,fs:1,coins:true,clock24:false,bgm:true,bgmVol:60,sfx:true,zoom:1,gridStart:'now',genreColor:true,
- chHide:{},chOrder:[1,2,4,5,6,7,8,9],chYT:{},lead:3,auto:false,mascot:true,mname:'ぼうくん',voice:true,chat:2,autoUpd:true,lastCh:1,nhkKey:'',nhkArea:'130',ytKey:'',chYTt:{},resv:[],hist:[],lastCheck:0,latest:''};
+ chHide:{},chOrder:[1,2,4,5,6,7,8,9],chYT:{},lead:3,auto:false,mascot:true,mname:'ぼうくん',warea:'越谷',voice:true,chat:2,autoUpd:true,lastCh:1,nhkKey:'',nhkArea:'130',ytKey:'',chYTt:{},resv:[],hist:[],lastCheck:0,latest:''};
 let cfg=JSON.parse(JSON.stringify(DEF));
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
@@ -423,7 +425,7 @@ function bgmSync(){
 
 /* ===================== 棒人間 ===================== */
 class Stick{
- constructor(o){o=o||{};this.col=o.col||'#3a3f55';this.feather=o.feather!==false;this.lw=o.lw||8;this.state='idle';this.st=0;this.dur=0;this.next='idle';this.talk=false;this.p=Stick.base();this.dir=1}
+ constructor(o){o=o||{};this.col=o.col||'#3a3f55';this.feather=false;this.lw=o.lw||8;this.state='idle';this.st=0;this.dur=0;this.next='idle';this.talk=false;this.p=Stick.base();this.dir=1}
  static base(){return {hy:0,sp:0,hd:0,aL1:-.14,aL2:-.22,aR1:.14,aR2:.22,lL1:-.06,lL2:-.06,lR1:.06,lR2:.06,mouth:0,look:0}}
  set(s,dur,next){this.state=s;this.st=0;this.dur=dur||0;this.next=next||'idle'}
  pose(t){
@@ -490,7 +492,7 @@ class Stick{
 
 /* ===================== マスコット ===================== */
 const mcv=$('#mcv'),mctx=mcv.getContext('2d'),bub=$('#bubble');
-const M={st:new Stick({feather:true}),x:160,tx:160,dir:1,lastAct:0,speakEnd:0,typeT:null};
+const M={st:new Stick({feather:false}),x:160,tx:160,dir:1,lastAct:0,speakEnd:0,typeT:null};
 function mcvSize(q){mcv.width=Math.round(320*q);mcv.height=Math.round(400*q);M.q=q}
 function say(text,opt){
  opt=opt||{};if(!cfg.mascot&&!opt.force)return;if(!mcv.classList.contains('on')&&!opt.force)return;
@@ -511,15 +513,29 @@ function mcvTick(dt,t){
  st.draw(mctx,M.x,376,.95,M.dir,t);
 }
 function mwalk(x){M.tx=x;M.st.set('walk')}
+/* ---- 天気(Open-Meteo) ---- */
+const WAREA=[['越谷',35.89,139.79],['東京',35.69,139.69],['さいたま',35.86,139.65],['横浜',35.45,139.64],['千葉',35.61,140.12],['名古屋',35.18,136.91],['大阪',34.69,135.5],['札幌',43.06,141.35],['仙台',38.27,140.87],['福岡',33.59,130.4]];
+const W={cur:null,d:[],ok:false,ts:0};
+function wtxt(c){return c===0?'快晴':c<=2?'晴れ':c===3?'くもり':c<=48?'霧':c<=57?'霧雨':c<=67?'雨':c<=77?'雪':c<=82?'にわか雨':c<=86?'にわか雪':'雷雨'}
+async function loadWeather(){
+ const a=WAREA.find(x=>x[0]===cfg.warea)||WAREA[0];
+ try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+a[1]+'&longitude='+a[2]+'&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2'),j=await r.json();
+  W.cur={t:Math.round(j.current.temperature_2m),c:j.current.weather_code};
+  W.d=[0,1].map(i=>({c:j.daily.weather_code[i],max:Math.round(j.daily.temperature_2m_max[i]),min:Math.round(j.daily.temperature_2m_min[i]),pp:j.daily.precipitation_probability_max[i]}));W.ok=true;W.ts=Date.now()}catch(e){W.ok=false}
+}
+setInterval(()=>{loadWeather()},1800000);
 function lineFor(kind){
- const n=cfg.mname,h=new Date().getHours(),r=a=>a[Math.floor(Math.random()*a.length)];
- const greet=h<5?'夜ふかしだね':h<11?'おはよう':h<17?'こんにちは':'こんばんは';
- if(kind==='greet')return greet+'！'+n+'だよ。きょうも一緒にテレビを見よう。';
- if(kind==='now'){const c=r(visCh());const p=nowProg(c.n);return c.n+'チャンネルでは、いま「'+p.title+'」をやってるよ。'}
- if(kind==='resv'){const l=upcoming();if(!l.length)return '予約はまだないよ。番組表から予約してみてね。';const p=l[0];return '予約は'+l.length+'件。次は'+fmtD(p.date)+' '+fmtT(p.start)+'の「'+p.title+'」だよ。'}
- if(kind==='rec'){const hot=visCh().map(c=>nowProg(c.n)).filter(p=>p.genre!=='ニュース');const p=r(hot.length?hot:visCh().map(c=>nowProg(c.n)));return p.ch+'チャンネルの「'+p.title+'」がおすすめだよ。'}
- if(kind==='update')return '新しいバージョンがあるよ。アップデートから更新してね。';
- return r(['十字キーか、タッチで選んでね。','番組表で番組をタップすると予約できるよ。','検索では、ジャンルや時間帯でしぼりこめるよ。','設定でBGMや見た目を変えられるよ。','ぼくをタップすると、いろんな動きをするよ。',lineFor('now'),lineFor('resv')]);
+ const h=new Date().getHours(),m=new Date().getMinutes(),r=a=>a[Math.floor(Math.random()*a.length)];
+ const tm=h+'時'+(m?m+'分':'ちょうど')+'です。';
+ const greet=h<5?'夜分遅くです。':h<11?'おはようございます。':h<17?'こんにちは。':'こんばんは。';
+ const T=()=>r(['ただいま、'+tm,'現在、'+tm,tm,h+'時'+m+'分']);
+ const Wt=()=>{if(!W.ok)return '天気を確認中です。';const d=W.d[0];return r(['本日は'+wtxt(d.c)+'、最高気温は'+d.max+'度です。','現在の天気は'+wtxt(W.cur.c)+'、気温は'+W.cur.t+'度です。','降水確率は'+d.pp+'パーセントです。',wtxt(W.cur.c)+'です。',d.min+'度から'+d.max+'度の予報です。'])};
+ const Wn=()=>{if(!W.ok)return '天気を確認中です。';const d=W.d[1];return '明日は'+wtxt(d.c)+'、最高気温は'+d.max+'度の予報です。'};
+ if(kind==='greet')return greet+(W.ok?'本日は'+wtxt(W.d[0].c)+'です。':'ただいま、'+tm);
+ if(kind==='time')return T();
+ if(kind==='weather')return Wt();
+ if(kind==='tomorrow')return Wn();
+ return Math.random()<.5?T():Wt();
 }
 mcv.addEventListener('pointerdown',()=>{ac();const a=['wave','jump','dance','cheer','bow','think'],s=a[Math.floor(Math.random()*a.length)];say(lineFor(Math.random()<.5?'tip':'now'),{act:s,actDur:s==='dance'?3:1.4})});
 
@@ -559,19 +575,21 @@ addEventListener('resize',layout);
 
 /* ===================== ナビゲーション ===================== */
 const ITEMS=[
- {k:'update',kana:'こうしん',name:'アップデート',desc:'更新の確認、再読み込み、更新履歴を見ることができます。',c:['#a9b4ff','#4a56c8'],a:0,
+ {k:'update',kana:'こうしん',name:'アップデート',desc:'更新の確認、再読み込み、更新履歴を見ることができます。',c:['#a9b4ff','#4a56c8'],a:10,
   g:'<path d="M50 26A19 19 0 0 0 16 24"/><path d="M50 12v14H36"/><path d="M14 38A19 19 0 0 0 48 40"/><path d="M14 52V38h14"/>'},
- {k:'search',kana:'けんさく',name:'検索',desc:'キーワード・ジャンル・チャンネル・時間帯などから番組を探せます。',c:['#e8c36a','#9a6a10'],a:51,
+ {k:'search',kana:'けんさく',name:'検索',desc:'キーワード・ジャンル・チャンネル・時間帯などから番組を探せます。',c:['#e8c36a','#9a6a10'],a:55,
   g:'<circle cx="28" cy="28" r="13"/><path d="M38 38l14 14"/><path d="M28 21v9" stroke-width="3"/>'},
- {k:'live',kana:'ばんぐみライブ',name:'番組ライブ',desc:'放送中の番組を見ることができます。',c:['#6ad8ff','#1a64d0'],a:103,
+ {k:'live',kana:'ばんぐみライブ',name:'番組ライブ',desc:'放送中の番組を見ることができます。',c:['#6ad8ff','#1a64d0'],a:100,
   g:'<rect x="10" y="12" width="44" height="30" rx="3" fill="rgba(80,170,255,.55)"/><path d="M24 52h16M32 42v10"/>'},
- {k:'guide',kana:'ばんぐみひょう',name:'番組表',desc:'1週間分の番組表を見たり、番組を予約したりできます。',c:['#d890f0','#7a24a8'],a:154,
+ {k:'guide',kana:'ばんぐみひょう',name:'番組表',desc:'1週間分の番組表を見たり、番組を予約したりできます。',c:['#d890f0','#7a24a8'],a:145,
   g:'<rect x="11" y="13" width="42" height="38" rx="3"/><path d="M25 13v38M39 13v38M11 26h42M11 39h42"/>'},
- {k:'resv',kana:'よやく',name:'予約',desc:'予約した番組を確認したり、取り消したりできます。',c:['#ff8a8a','#c01828'],a:206,
+ {k:'resv',kana:'よやく',name:'予約',desc:'予約した番組を確認したり、取り消したりできます。',c:['#ff8a8a','#c01828'],a:190,
   g:'<circle cx="30" cy="34" r="17"/><path d="M30 34V23M30 34l8 5M24 11h12"/><path d="M50 40h6M50 48h6" stroke-width="3"/>'},
- {k:'talk',kana:'おしゃべり',name:'おしゃべり',desc:'マスコットとおしゃべりしたり、動きを見たりできます。',c:['#ff9ad0','#c01888'],a:257,
+ {k:'talk',kana:'おしゃべり',name:'おしゃべり',desc:'マスコットとおしゃべりしたり、動きを見たりできます。',c:['#ff9ad0','#c01888'],a:235,
   g:'<circle cx="32" cy="16" r="7"/><path d="M32 24v18M32 30l-12 8M32 30l12 8M32 42l-9 13M32 42l9 13"/>'},
- {k:'set',kana:'せってい',name:'設定',desc:'画面・サウンド・番組表・予約・マスコットなどの設定を行います。',c:['#9ae860','#2c8a14'],a:309,
+ {k:'news',kana:'にゅーす',name:'ニュース',desc:'NHKの最新ニュースを読むことができます。',c:['#6ad0c8','#14808a'],a:280,
+  g:'<rect x="12" y="10" width="40" height="44" rx="4"/><path d="M20 22h24M20 31h24M20 40h14"/>'},
+ {k:'set',kana:'せってい',name:'設定',desc:'画面・サウンド・番組表・予約・マスコットなどの設定を行います。',c:['#9ae860','#2c8a14'],a:325,
   g:'<circle cx="32" cy="32" r="9"/><path d="M32 8v8M32 48v8M8 32h8M48 32h8M15 15l6 6M43 43l6 6M49 15l-6 6M21 43l-6 6" stroke-width="6"/>'}];
 const itemOf=k=>ITEMS.find(i=>i.k===k);
 function buildRing(){
@@ -592,11 +610,40 @@ function placeRing(){
   const a=(it.a)*Math.PI/180,sel=i===S.sel,sz=sel?base*1.5:base;
   d.style.left=(cx+rx*Math.sin(a))+'px';d.style.top=(cy-ry*Math.cos(a))+'px';d.style.width=sz+'px';d.style.height=sz+'px';d.style.zIndex=sel?3:1});
  const cl=$('#clabel'),it=ITEMS[S.sel];cl.style.left=cx+'px';cl.style.top=cy+'px';
- $('small',cl).textContent=it.kana;$('b',cl).textContent=it.k==='talk'?cfg.mname:it.name;
- if(S.scr==='home')setDesc(it.k==='talk'?cfg.mname+'とおしゃべりしたり、動きを見たりできます。':it.desc);
+ $('small',cl).textContent=it.kana;$('b',cl).textContent=it.name;
+ if(S.scr==='home')setDesc(it.k==='talk'?'時間と天気を教えてくれます。動きも見られます。':it.desc);
 }
 function setDesc(t){$('#desc').textContent=t}
 function openItem(k){sfx('ok');if(k==='live')startLive(cfg.lastCh);else go(k)}
+/* ---- NHKニュース ---- */
+const NCAT=[['cat0','主要'],['cat1','社会'],['cat4','政治'],['cat5','経済'],['cat6','国際'],['cat7','スポーツ'],['cat2','科学・文化']];
+const NW={cat:'cat0',items:[],busy:false,err:'',tok:0};
+async function newsFetch(){
+ const tok=++NW.tok,rss='https://www3.nhk.or.jp/rss/news/'+NW.cat+'.xml';NW.busy=true;NW.err='';if(LS.news)refreshList(LS.news);
+ const parse=x=>{const d=new DOMParser().parseFromString(x,'text/xml');return [...d.querySelectorAll('item')].map(i=>({title:(i.querySelector('title')||{}).textContent||'',link:(i.querySelector('link')||{}).textContent||'',desc:((i.querySelector('description')||{}).textContent||'').trim(),date:(i.querySelector('pubDate')||{}).textContent||''}))};
+ const tries=[async()=>parse(await (await fetch(rss)).text()),
+  async()=>{const j=await (await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss))).json();if(j.status!=='ok')throw 0;return j.items.map(i=>({title:i.title,link:i.link,desc:(i.description||'').replace(/<[^>]*>/g,'').trim(),date:i.pubDate}))},
+  async()=>parse(await (await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(rss))).text())];
+ let res=null;for(const f of tries){try{const r=await f();if(r&&r.length){res=r;break}}catch(e){}}
+ if(tok!==NW.tok)return;NW.busy=false;
+ if(res)NW.items=res.slice(0,40);else{NW.items=[];NW.err='ニュースを取得できませんでした。通信を確認して、もう一度お試しください。'}
+ if(LS.news)refreshList(LS.news);
+}
+function nwTime(d){const t=new Date(d);if(isNaN(t))return '';return (t.getMonth()+1)+'/'+t.getDate()+'<br>'+pad(t.getHours())+':'+pad(t.getMinutes())}
+function newsRows(){
+ const R=[{t:'cat',label:'NHKニュース',c:['#7ac8ff','#1a64d0']},
+  {label:'分野',val:NCAT.find(c=>c[0]===NW.cat)[1],ind:true,next:()=>{NW.cat=cyc(NCAT.map(c=>c[0]),NW.cat,1);newsFetch()},prev:()=>{NW.cat=cyc(NCAT.map(c=>c[0]),NW.cat,-1);newsFetch()},desc:'ニュースの分野を切り替えます。'},
+  {label:'最新の情報に更新',ind:true,act:newsFetch,desc:'ニュースを取得し直します。'}];
+ if(NW.busy)R.push({t:'empty',html:'ニュースを取得しています…'});
+ else if(NW.err)R.push({t:'empty',html:esc(NW.err)});
+ else NW.items.forEach(n=>R.push({t:'nw',n:n,act:()=>newsDetail(n),desc:n.title}));
+ return R;
+}
+function newsDetail(n){
+ openModal('<h2>'+esc(n.title)+'</h2><div class="meta">'+nwTime(n.date).replace('<br>',' ')+'　NHK NEWS WEB</div><p>'+esc(n.desc)+'</p><div class="btns" id="dbt"></div>',cd=>{
+  const b=$('#dbt',cd);const a=el('button','btn','記事を開く');a.onclick=()=>{closeModal();window.open(n.link,'_blank')};b.appendChild(a);
+  const x=el('button','btn g','閉じる');x.onclick=closeModal;b.appendChild(x)});
+}
 const SCRS=['home','list','search','guide','talk'];
 function show(id){SCRS.forEach(n=>$('#s-'+n).classList.toggle('on',n===id))}
 function go(name){if(S.scr!==name)S.stack.push(S.scr);openScr(name)}
@@ -618,6 +665,7 @@ function openScr(name){
  else if(name==='settings'||name==='set'){S.scr='set';show('list');mountList($('#list'),'set',setRows)}
  else if(name==='chset'){show('list');mountList($('#list'),'chset',chRows)}
  else if(name==='resv'){show('list');mountList($('#list'),'resv',resvRows)}
+ else if(name==='news'){show('list');mountList($('#list'),'news',newsRows);if(!NW.items.length&&!NW.busy)newsFetch()}
  else if(name==='update'){show('list');mountList($('#list'),'update',updRows)}
  placeBubble();
 }
@@ -637,19 +685,20 @@ function refreshList(L,first){
   if(r.t==='cat'){e=el('div','lcat','<div class="ci" style="background:radial-gradient(circle at 35% 25%,'+r.c[0]+','+r.c[1]+');border:8px solid #f4f0f4">'+ic(catIc(r.label))+'</div>'+esc(r.label))}
   else if(r.t==='text'){e=el('div','ltext',r.html)}
   else if(r.t==='empty'){e=el('div','empty',r.html)}
+  else if(r.t==='nw'){const n=r.n;e=el('div','lrow prow nrow','<div class="pt">'+nwTime(n.date)+'</div><div class="pn"><span>'+esc(n.title)+'</span><small>'+esc(n.desc)+'</small></div>');e.addEventListener('click',()=>{L.sel=i;r.act()})}
   else if(r.t==='yt'){const v=r.v;e=el('div','lrow prow yrow','<img src="'+esc(v.th)+'" alt=""><div class="pn"><span>'+esc(v.title)+'</span><small>'+(v.live?'<b class="lv-tag">LIVE</b>':'')+esc(v.ch)+'</small></div>');e.addEventListener('click',()=>{L.sel=i;r.act()})}
   else if(r.t==='prog'){e=progRow(r.p,r.cancel);e.addEventListener('click',()=>{L.sel=i;r.act()})}
   else{
    e=el('div','lrow'+(i===L.sel?' sel':'')+(r.ind?' ind':''),'<div class="lb">'+esc(r.label)+'</div><div class="vl">'+(r.val!==undefined&&r.val!==''?'：'+esc(r.val):'')+'</div><div class="ar">'+(r.prev?'<b class="pv">'+ic('dL')+'</b>':'')+'<b class="nx">'+ic('dR')+'</b></div>');
    e.addEventListener('click',ev=>{L.sel=i;sfx('ok');if(ev.target.closest('.pv')&&r.prev)r.prev();else if(r.act)r.act();else if(r.next)r.next();refreshList(L)});
   }
-  if((r.t==='prog'||r.t==='yt')&&i===L.sel)e.classList.add('sel');
+  if((r.t==='prog'||r.t==='yt'||r.t==='nw')&&i===L.sel)e.classList.add('sel');
   L.cont.appendChild(e);r.el=e;
  });
  L.cont.scrollTop=st;
  const cur=L.rows[L.sel];if(cur&&cur.desc)setDesc(cur.desc);else if(first)setDesc(L.opt.desc||'');
 }
-function catIc(l){return /NHK/.test(l)?'tv':/YouTube/.test(l)?'yt':/チャンネル/.test(l)?'tv':/サウンド/.test(l)?'note':/アップデート/.test(l)?'up':/更新履歴/.test(l)?'menu':/画面/.test(l)?'grid':/おしゃべり/.test(l)?'bell':'menu'}
+function catIc(l){return /ニュース/.test(l)?'menu':/天気/.test(l)?'up':/NHK/.test(l)?'tv':/YouTube/.test(l)?'yt':/チャンネル/.test(l)?'tv':/サウンド/.test(l)?'note':/アップデート/.test(l)?'up':/更新履歴/.test(l)?'menu':/画面/.test(l)?'grid':/おしゃべり/.test(l)?'bell':'menu'}
 function progRow(p,cancel){
  const c=chOf(p.ch),e=el('div','lrow prow');
  e.innerHTML='<div class="pc" style="background:'+c.col+'">'+p.ch+'</div><div class="pt">'+fmtD(p.date)+'<br>'+fmtT(p.start)+'-'+fmtT(p.end)+'</div><div class="pn"><span>'+esc(p.title)+'</span><small>'+esc(c.name)+' / '+p.genre+'</small></div>'+(isRsv(p.id)&&!cancel?'<div class="rb">'+ic('bell')+'</div>':'')+(cancel?'<button class="xb">'+ic('x')+'取消</button>':'');
@@ -658,7 +707,7 @@ function progRow(p,cancel){
 }
 function moveSel(d){
  const L=S.active;if(!L)return false;let i=L.sel;
- for(let n=0;n<L.rows.length;n++){i+=d;if(i<0||i>=L.rows.length)return true;const r=L.rows[i];if(r.act||r.next||r.t==='prog'||r.t==='yt')break}
+ for(let n=0;n<L.rows.length;n++){i+=d;if(i<0||i>=L.rows.length)return true;const r=L.rows[i];if(r.act||r.next||r.t==='prog'||r.t==='yt'||r.t==='nw')break}
  if(i<0||i>=L.rows.length)return true;
  L.sel=i;sfx('move');refreshList(L);const r=L.rows[i];if(r&&r.el)r.el.scrollIntoView({block:'nearest'});return true;
 }
@@ -685,7 +734,7 @@ function watchResv(){
   if(r.date!==t||notified[r.id])return;
   if(r.start-m<=cfg.lead&&m<r.end){notified[r.id]=1;
    if(cfg.auto&&m>=r.start){startLive(r.ch);return}
-   toast('予約番組がまもなく始まります：'+r.ch+'ch '+r.title,{label:'見る',fn:()=>startLive(r.ch)},12000);say('予約した「'+r.title+'」が始まるよ。',{force:true,act:'wave'});sfx('ok')}
+   toast('予約番組がまもなく始まります：'+r.ch+'ch '+r.title,{label:'見る',fn:()=>startLive(r.ch)},12000);sfx('ok')}
  });
  updateTiles();
 }
@@ -883,6 +932,8 @@ function setRows(){
  row('アップデート','v'+VERSION,null,null,'更新の確認、再読み込み、更新履歴を見ます。',()=>go('update'));
  tg('自動で更新を確認','autoUpd','起動時と30分ごとに、新しいバージョンがないか確認します。');
  row('設定の初期化','',null,null,'設定をすべて初期状態に戻します(予約は残ります)。',()=>confirmBox('設定を初期化しますか？',()=>{const rs=cfg.resv;cfg=JSON.parse(JSON.stringify(DEF));cfg.resv=rs;save();applyAll();toast('初期化しました')}));
+ cat('天気(マスコット)',['#ffd36a','#c07a10']);
+ row('天気の地域',cfg.warea,()=>{cfg.warea=cyc(WAREA.map(a=>a[0]),cfg.warea,1);save();loadWeather()},()=>{cfg.warea=cyc(WAREA.map(a=>a[0]),cfg.warea,-1);save();loadWeather()},'マスコットがしゃべる天気の地域です。天気データ:Open-Meteo');
  cat('NHK番組表(本物)',['#7ac8ff','#1a64d0']);
  row('NHK番組表APIキー',cfg.nhkKey?'設定済み('+cfg.nhkKey.slice(0,4)+'…)':'未設定',null,null,'NHK番組表API(api-portal.nhk.or.jp で無料登録)のキーを入れると、1ch・2chがNHK総合・Eテレの本物の番組表になります。民放はデモ番組のままです。',()=>askText('NHK番組表APIキー(空で削除)',cfg.nhkKey,v=>{cfg.nhkKey=v;save();nhkReset();refreshList(LS.set)},'キーを貼り付け'));
  row('NHKの地域',(NHKAREA.find(a=>a[0]===cfg.nhkArea)||NHKAREA[0])[1],()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,1);save();nhkReset()},()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,-1);save();nhkReset()},'見る地域を選びます。越谷なら「東京(関東)」です。');
@@ -918,7 +969,7 @@ function checkUpdate(manual){
  if(updBusy)return Promise.resolve();updBusy=true;updMsg='確認中…';if(S.scr==='update')refreshList(LS.update);
  return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   cfg.lastCheck=Date.now();cfg.latest=j.version;remoteLog=j.log||null;save();
-  if(cmpVer(j.version,VERSION)>0){updMsg='新しいバージョン v'+j.version+' があります';if(!manual)say(lineFor('update'),{force:true,act:'wave'})}
+  if(cmpVer(j.version,VERSION)>0){updMsg='新しいバージョン v'+j.version+' があります';}
   else updMsg='最新のバージョンです';
  }).catch(()=>{updMsg='確認できませんでした(通信を確認してください)'}).then(()=>{updBusy=false;updateTiles();if(S.scr==='update')refreshList(LS.update)});
 }
@@ -940,14 +991,13 @@ function updRows(){
 
 /* ===================== おしゃべり ===================== */
 function buildTalk(){
- setDesc(cfg.mname+'とおしゃべりしたり、動きを見たりできます。');
+ setDesc('時間と天気を教えてくれます。動きも見られます。');
  const act=(s,line,dur,k)=>()=>{say(line||lineFor('tip'),{act:s,actDur:dur});if(k==='walk')mwalk(70+Math.random()*180)};
  mountList($('#tlist'),'talk',()=>[
-  {t:'cat',label:cfg.mname+'とおしゃべり',c:['#ff9ad0','#c01888']},
-  {label:'話しかける',ind:true,act:()=>say(lineFor('tip'),{act:'wave'}),desc:'ひとことしゃべります。'},
-  {label:'いま何やってる？',ind:true,act:()=>say(lineFor('now'),{act:'point',actDur:2}),desc:'いま放送中の番組を教えてくれます。'},
-  {label:'予約を教えて',ind:true,act:()=>say(lineFor('resv'),{act:'think',actDur:2}),desc:'予約している番組を教えてくれます。'},
-  {label:'おすすめは？',ind:true,act:()=>say(lineFor('rec'),{act:'cheer',actDur:1.5}),desc:'おすすめの番組を教えてくれます。'},
+  {t:'cat',label:'おしゃべり',c:['#ff9ad0','#c01888']},
+  {label:'いまの時間',ind:true,act:()=>say(lineFor('time'),{act:'point',actDur:2}),desc:'時間を教えてくれます。'},
+  {label:'今日の天気',ind:true,act:()=>say(lineFor('weather'),{act:'think',actDur:2}),desc:'今日の天気を教えてくれます。'},
+  {label:'明日の天気',ind:true,act:()=>say(lineFor('tomorrow'),{act:'cheer',actDur:1.5}),desc:'明日の天気を教えてくれます。'},
   {label:'手をふる',ind:true,act:()=>{M.st.set('wave',2.2)},desc:'手をふります。'},
   {label:'あるく',ind:true,act:()=>{M.dir=1;mwalk(60+Math.random()*200)},desc:'歩きます。'},
   {label:'はしる',ind:true,act:()=>{M.st.set('run');M.tx=Math.random()<.5?60:260},desc:'走ります。'},
@@ -1107,7 +1157,7 @@ addEventListener('online',updateTiles);addEventListener('offline',updateTiles);
 /* ===================== 起動 ===================== */
 history.replaceState(null,'',location.pathname);
 buildRing();initCoins();layout();clockTick();updateTiles();openScr('home');
-setTimeout(()=>{say(lineFor('greet'),{act:'wave'})},900);
+loadWeather().then(()=>{if(S.scr==='home')say(lineFor('greet'),{act:'wave'})});setTimeout(()=>{if(!W.ok)say(lineFor('greet'),{act:'wave'})},4000);
 if(cfg.autoUpd)setTimeout(()=>checkUpdate(false),2500);
 setTimeout(watchResv,1500);
 requestAnimationFrame(loop);
