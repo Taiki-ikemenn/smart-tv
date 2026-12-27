@@ -199,6 +199,83 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 .lvb{background:rgba(255,255,255,.2);color:#fff;border-radius:12px;padding:0 24px;min-height:56px;font-size:22px}
 .lvb:active{background:rgba(255,255,255,.4)}
 .lvb.r{background:#d03a52}
+
+/* ===== アニメーション ===== */
+@keyframes scrIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-46px) scale(.96)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes selGlow{0%,100%{box-shadow:0 0 10px rgba(42,200,232,.45)}50%{box-shadow:0 0 22px rgba(42,200,232,.9),0 0 4px rgba(70,224,112,.6)}}
+@keyframes borderFlow{from{background-position:0 0,0 0}to{background-position:0 0,200% 0}}
+@keyframes icoIn{0%{transform:scale(0) rotate(-200deg);opacity:0}70%{transform:scale(1.12) rotate(8deg);opacity:1}100%{transform:none;opacity:1}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes selBob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-9px) scale(1.03)}}
+@keyframes pop{0%{transform:scale(.8)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes ripRing{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.55);opacity:0}}
+@keyframes tileIn{0%{transform:translateY(-115%)}65%{transform:translateY(8%)}82%{transform:translateY(-3%)}100%{transform:none}}
+@keyframes lblSwap{from{opacity:0;transform:translate(-50%,-34%) scale(.92);filter:blur(4px)}to{opacity:1;transform:translate(-50%,-50%);filter:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes cardIn{0%{opacity:0;transform:translateY(24px) scale(.88)}60%{opacity:1;transform:translateY(-4px) scale(1.02)}100%{transform:none}}
+@keyframes toastIn{0%{opacity:0;transform:translate(-50%,-40px) scale(.9)}60%{opacity:1;transform:translate(-50%,6px) scale(1.02)}100%{transform:translate(-50%,0)}}
+@keyframes bubIn{0%{opacity:0;transform:scale(.4) rotate(-6deg)}60%{opacity:1;transform:scale(1.07) rotate(1deg)}100%{transform:none}}
+@keyframes bubFloat{0%,100%{margin-top:0}50%{margin-top:-4px}}
+@keyframes mascotIn{from{opacity:0;transform:translateX(-70px)}to{opacity:1;transform:none}}
+@keyframes ripple{from{transform:scale(0);opacity:.5}to{transform:scale(1);opacity:0}}
+@keyframes spk{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(220deg);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes osdIn{0%{opacity:0;transform:translateX(60px)}100%{opacity:1;transform:none}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-40px)}to{opacity:1;transform:none}}
+@keyframes riseIn{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+@keyframes zapFlash{0%{opacity:.95}100%{opacity:0}}
+@keyframes zapLine{0%{transform:translateY(-100%)}100%{transform:translateY(100%)}}
+@keyframes logoWig{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-3deg)}94%{transform:rotate(3deg)}97%{transform:rotate(-1.5deg)}}
+@keyframes gpIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.35}}
+#stage{transition:background .5s}
+.i-spin,.spin{display:inline-block;width:1em;height:1em;border:3px solid rgba(0,0,0,.18);border-top-color:#2a90d0;border-radius:50%;vertical-align:-.15em;margin-right:.5em}
+.rip{position:absolute;border-radius:50%;background:rgba(42,160,216,.5);pointer-events:none;animation:ripple .6s ease-out forwards}
+.btn,.lvb{position:relative;overflow:hidden}
+.lrow{overflow:visible}
+.lrow .rwrap{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.spk{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;z-index:9;background:#ffd84a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spk .75s ease-out forwards}
+#zapfx{position:absolute;inset:0;pointer-events:none;display:none;z-index:4;background:#fff}
+#zapfx:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 5px)}
+#zapfx.on{display:block;animation:zapFlash .38s ease-out forwards}
+#stage:not([data-anim=off]) .scr.on{animation:scrIn .42s cubic-bezier(.2,.8,.2,1)}
+#stage:not([data-anim=off]) .lrow{transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,background .2s}
+#stage:not([data-anim=off]) .lrow.rin{animation:rowIn .5s cubic-bezier(.2,.9,.3,1) both;animation-delay:var(--d,0ms)}
+#stage:not([data-anim=off]) .lrow.sel{transform:translateX(8px) scale(1.012);animation:selGlow 1.6s ease-in-out infinite}
+#stage:not([data-anim=off]) .lrow.sel.rin{animation:rowIn .5s cubic-bezier(.2,.9,.3,1) both,selGlow 1.6s ease-in-out .6s infinite;animation-delay:var(--d,0ms),0s}
+#stage:not([data-anim=off]) .lrow:active{transform:scale(.975)}
+#stage:not([data-anim=off]) .lrow .ar b{transition:transform .15s}
+#stage:not([data-anim=off]) .lrow .ar b:active{transform:scale(1.4)}
+#stage:not([data-anim=off]) .ico{transition:left .55s cubic-bezier(.34,1.3,.5,1),top .55s cubic-bezier(.34,1.3,.5,1),width .4s cubic-bezier(.34,1.56,.64,1),height .4s cubic-bezier(.34,1.56,.64,1)}
+#stage:not([data-anim=off]) .ico .rim{animation:icoIn .8s cubic-bezier(.34,1.4,.5,1) both,bob 3.6s ease-in-out infinite;animation-delay:calc(var(--i,0)*80ms),calc(.9s + var(--i,0)*350ms)}
+#stage:not([data-anim=off]) .ico.on .rim{animation:selBob 2.4s ease-in-out infinite}
+#stage:not([data-anim=off]) .ico.on:before,#stage:not([data-anim=off]) .ico.on:after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 12px rgba(42,200,232,.7);animation:ripRing 1.8s ease-out infinite;pointer-events:none}
+#stage:not([data-anim=off]) .ico.on:after{animation-delay:.9s}
+#stage:not([data-anim=off]) .ico.popit .face{animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
+#stage:not([data-anim=off]) .ico.popit svg{animation:pop .55s .05s cubic-bezier(.34,1.56,.64,1)}
+#stage:not([data-anim=off]) .tile{animation:tileIn .75s cubic-bezier(.3,1,.4,1) both}
+#stage:not([data-anim=off]) .tile:nth-child(1){animation-delay:.05s}#stage:not([data-anim=off]) .tile:nth-child(2){animation-delay:.12s}#stage:not([data-anim=off]) .tile:nth-child(3){animation-delay:.19s}#stage:not([data-anim=off]) .tile:nth-child(5){animation-delay:.26s}#stage:not([data-anim=off]) .tile:nth-child(6){animation-delay:.33s}
+#stage:not([data-anim=off]) #clabel.swap{animation:lblSwap .38s cubic-bezier(.2,.9,.3,1)}
+#stage:not([data-anim=off]) #modal.on{animation:fadeIn .2s}
+#stage:not([data-anim=off]) #modal.on .card{animation:cardIn .42s cubic-bezier(.3,1.2,.5,1)}
+#stage:not([data-anim=off]) #toast.on{animation:toastIn .5s cubic-bezier(.3,1.2,.5,1)}
+#stage:not([data-anim=off]) #bubble.on{transform-origin:40px 100%;animation:bubIn .42s cubic-bezier(.3,1.3,.5,1),bubFloat 2.6s ease-in-out .5s infinite}
+#stage:not([data-anim=off]) #mcv.on{animation:mascotIn .7s cubic-bezier(.2,.9,.3,1)}
+#stage:not([data-anim=off]) .btn{transition:transform .15s cubic-bezier(.34,1.56,.64,1),filter .15s}
+#stage:not([data-anim=off]) .btn:hover{filter:brightness(1.08)}
+#stage:not([data-anim=off]) .btn:active,#stage:not([data-anim=off]) .lvb:active{transform:scale(.93)}
+#stage:not([data-anim=off]) #lvui.on #lvtop{animation:dropIn .4s cubic-bezier(.2,.9,.3,1)}
+#stage:not([data-anim=off]) #lvui.on #lvbot{animation:riseIn .45s cubic-bezier(.2,.9,.3,1)}
+#stage:not([data-anim=off]) #lvosd{animation:osdIn .35s cubic-bezier(.2,.9,.3,1)}
+#stage:not([data-anim=off]) .lvc{transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s}
+#stage:not([data-anim=off]) .lvc.on{transform:translateY(-6px) scale(1.04)}
+#stage:not([data-anim=off]) #logo img{transform-origin:20% 60%;animation:logoWig 7s ease-in-out 3s infinite}
+#stage:not([data-anim=off]) .gp{animation:gpIn .35s ease-out both}
+#stage:not([data-anim=off]) .lv-tag:before{animation:livePulse 1.2s ease-in-out infinite}
+#stage:not([data-anim=off]) .spin{animation:spin .8s linear infinite}
+#stage:not([data-anim=off]) .tile .i{animation:bob 2.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#stage .rip,#stage .spk{display:none}}
 </style>
 </head>
 <body>
@@ -225,7 +302,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
  </div>
  <canvas id="mcv" width="320" height="400"></canvas>
  <div id="bubble"></div>
- <div id="live"><canvas id="lvcv"></canvas><iframe id="lvyt" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe><div id="lvosd"></div>
+ <div id="live"><canvas id="lvcv"></canvas><div id="zapfx"></div><iframe id="lvyt" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe><div id="lvosd"></div>
   <button class="lvb" id="lvMenu"></button>
   <div id="lvui">
    <div id="lvtop"><button class="lvb" id="lvBack"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>戻る</button><button class="lvb" id="lvPrev">前のチャンネル</button><button class="lvb" id="lvNext">次のチャンネル</button><div class="sp" style="flex:1"></div><button class="lvb" id="lvGuide"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M3 10h18M3 15h18"/></svg>番組表</button><button class="lvb r" id="lvRsv"><svg class="i" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg>予約</button></div>
@@ -240,8 +317,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 <script>
 (function(){
 'use strict';
-const VERSION='2.1.0';
+const VERSION='2.2.0';
 const CHANGELOG=[
+ {v:'2.2.0',d:'2026-12-27',items:['アニメーションを大幅に追加(画面の切り替え、リストの登場、ホームの輪のバウンドと波紋、キラキラ、ポップアップ、通知、吹き出し、ライブ画面の出入りとチャンネル切替の効果、マスコットの呼吸など)','設定でアニメーションのON/OFFを切り替えられます']},
  {v:'2.1.0',d:'2026-12-27',items:['NHK番組表をGitHub Actionsで自動取得する方式に変更(ブラウザの接続制限を回避)']},
  {v:'2.0.2',d:'2026-12-27',items:['NHK番組表のエラー内容を詳しく表示(設定のNHK番組表の状態を押す)']},
  {v:'2.0.1',d:'2026-12-27',items:['NHK番組表の取得を改善(直接接続できない場合は中継を試し、エラー内容を詳しく表示)']},
@@ -271,7 +349,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 /* ===================== 設定 ===================== */
 const KEY='smatere.v1';
-const DEF={theme:'white',safe:95,fs:1,coins:true,clock24:false,bgm:true,bgmVol:60,sfx:true,zoom:1,gridStart:'now',genreColor:true,
+const DEF={anim:!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),theme:'white',safe:95,fs:1,coins:true,clock24:false,bgm:true,bgmVol:60,sfx:true,zoom:1,gridStart:'now',genreColor:true,
  chHide:{},chOrder:[1,2,4,5,6,7,8,9],chYT:{},lead:3,auto:false,mascot:true,mname:'ぼうくん',warea:'越谷',voice:true,chat:2,autoUpd:true,lastCh:1,nhkKey:'',nhkArea:'130',ytKey:'',chYTt:{},resv:[],hist:[],lastCheck:0,latest:''};
 let cfg=JSON.parse(JSON.stringify(DEF));
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -350,7 +428,7 @@ const NHKSV={1:'g1',2:'e1'};
 const NHKAREA=[['130','東京(関東)'],['110','さいたま'],['120','千葉'],['140','横浜'],['100','前橋'],['090','宇都宮'],['080','水戸'],['010','札幌'],['040','仙台'],['230','名古屋'],['270','大阪'],['340','広島'],['400','福岡']];
 const NHKG={'01':'ニュース','02':'スポーツ','03':'情報','04':'ドラマ','05':'音楽','06':'バラエティ','07':'映画','08':'アニメ','09':'ドキュメンタリー','10':'音楽','11':'教育','12':'教育'};
 const RAW={},REAL={},NHK={st:'',err:'',busy:0};
-function nhkOn(){return cfg.nhkOn!==false}
+function nhkOn(){return cfg.nhkOn===true}
 function isReal(n){return nhkOn()&&!!NHKSV[n]&&NHK.st==='ok'}
 function applyChNames(){const on=nhkOn();CH[0].name=on?'NHK総合':'スマテレ総合';CH[0].short=on?'NHK総合':'総合';CH[1].name=on?'NHK Eテレ':'スマテレ教育';CH[1].short=on?'Eテレ':'教育'}
 function nhkJsonp(url){return new Promise((res,rej)=>{const cb='nhkcb'+Math.random().toString(36).slice(2),sc=document.createElement('script');let done=false;
@@ -435,6 +513,10 @@ function bgmSync(){
  else if(!want&&!bgm.paused)bgm.pause();
 }
 ['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>{ac();bgmSync()},{passive:true}));
+document.addEventListener('pointerdown',e=>{if(cfg.anim===false)return;const t=e.target.closest&&e.target.closest('.lrow,.btn,.lvb,.lvc');if(!t)return;
+ const b=t.getBoundingClientRect(),sc=S.scale||1,sz=Math.max(b.width,b.height)/sc*2.2;let host=t;
+ if(t.classList.contains('lrow')){host=t.querySelector('.rwrap');if(!host){host=el('div','rwrap');t.appendChild(host)}}
+ const r=el('i','rip');r.style.width=r.style.height=sz+'px';r.style.left=((e.clientX-b.left)/sc-sz/2)+'px';r.style.top=((e.clientY-b.top)/sc-sz/2)+'px';host.appendChild(r);setTimeout(()=>r.remove(),650)},true);
 
 /* ===================== 棒人間 ===================== */
 class Stick{
@@ -473,7 +555,7 @@ class Stick{
  }
  draw(c,x,ground,sc,dir,t){
   const p=this.p,T=56,Sh=56,Sp=74,N=14,R=30,A1=48,A2=44;
-  c.save();c.translate(x,ground);c.scale(sc*dir,sc);
+  c.save();c.translate(x,ground);const br=cfg.anim===false?0:Math.sin((t||0)*2.2)*.012;c.scale(sc*dir*(1-br*.5),sc*(1+br));
   const reach=Math.max(T*Math.cos(p.lL1)+Sh*Math.cos(p.lL2),T*Math.cos(p.lR1)+Sh*Math.cos(p.lR2));
   const hip=[0,-reach+p.hy];
   const jt=(o,a,l)=>[o[0]+Math.sin(a)*l,o[1]+Math.cos(a)*l];
@@ -578,7 +660,7 @@ function layout(){
  mcvSize(Math.min(2,Math.max(1,s*(devicePixelRatio||1))));
  mcv.style.left=(mx+26)+'px';mcv.style.bottom=(my+128)+'px';
  stage.style.fontSize=(cfg.fs*100)+'%';
- stage.dataset.theme=cfg.theme;
+ stage.dataset.theme=cfg.theme;stage.dataset.anim=cfg.anim===false?'off':'on';
  placeRing();placeBubble();
  const lv=$('#lvcv');lv.width=Math.round(vw);lv.height=Math.round(vh);
 }
@@ -605,11 +687,14 @@ const ITEMS=[
  {k:'set',kana:'せってい',name:'設定',desc:'画面・サウンド・番組表・予約・マスコットなどの設定を行います。',c:['#9ae860','#2c8a14'],a:325,
   g:'<circle cx="32" cy="32" r="9"/><path d="M32 8v8M32 48v8M8 32h8M48 32h8M15 15l6 6M43 43l6 6M49 15l-6 6M21 43l-6 6" stroke-width="6"/>'}];
 const itemOf=k=>ITEMS.find(i=>i.k===k);
+const RING={last:-1};
+function burst(d,n){if(cfg.anim===false)return;n=n||10;const r=$('#ring');const x=parseFloat(d.style.left)||0,y=parseFloat(d.style.top)||0;
+ for(let i=0;i<n;i++){const k=el('i','spk');const a=Math.PI*2*i/n+Math.random()*.5,dist=60+Math.random()*50;k.style.left=x+'px';k.style.top=y+'px';k.style.setProperty('--dx',Math.cos(a)*dist+'px');k.style.setProperty('--dy',Math.sin(a)*dist+'px');k.style.background=['#ffd84a','#7ad4ff','#ff8ab8','#8af0b0'][i%4];r.appendChild(k);setTimeout(()=>k.remove(),800)}}
 function buildRing(){
  const r=$('#ring');r.innerHTML='';
- ITEMS.forEach((it,i)=>{const d=el('div','ico','<div class="rim"><div class="face" style="background:radial-gradient(circle at 35% 25%,'+it.c[0]+','+it.c[1]+')"><svg viewBox="0 0 64 64">'+it.g+'</svg></div></div>');d.dataset.i=i;
+ ITEMS.forEach((it,i)=>{const d=el('div','ico','<div class="rim"><div class="face" style="background:radial-gradient(circle at 35% 25%,'+it.c[0]+','+it.c[1]+')"><svg viewBox="0 0 64 64">'+it.g+'</svg></div></div>');d.dataset.i=i;d.style.setProperty('--i',i);
   d.addEventListener('pointerdown',e=>{e.stopPropagation()});
-  d.addEventListener('click',()=>{ac();if(S.sel===i)openItem(it.k);else{S.sel=i;sfx('move');placeRing()}});r.appendChild(d)});
+  d.addEventListener('click',()=>{ac();if(S.sel===i){burst(d);openItem(it.k)}else{S.sel=i;sfx('move');placeRing()}});r.appendChild(d)});
 }
 function placeRing(){
  const home=$('#s-home');if(!home)return;
@@ -621,6 +706,7 @@ function placeRing(){
  ITEMS.forEach((it,i)=>{
   const d=r.children[i];if(!d)return;
   const a=(it.a)*Math.PI/180,sel=i===S.sel,sz=sel?base*1.5:base;
+  d.classList.toggle('on',sel);if(sel&&RING.last!==i){RING.last=i;d.classList.remove('popit');void d.offsetWidth;d.classList.add('popit');setTimeout(()=>burst(d,6),120);const cl2=$('#clabel');cl2.classList.remove('swap');void cl2.offsetWidth;cl2.classList.add('swap')}
   d.style.left=(cx+rx*Math.sin(a))+'px';d.style.top=(cy-ry*Math.cos(a))+'px';d.style.width=sz+'px';d.style.height=sz+'px';d.style.zIndex=sel?3:1});
  const cl=$('#clabel'),it=ITEMS[S.sel];cl.style.left=cx+'px';cl.style.top=cy+'px';
  $('small',cl).textContent=it.kana;$('b',cl).textContent=it.name;
@@ -640,14 +726,14 @@ async function newsFetch(){
  let res=null;for(const f of tries){try{const r=await f();if(r&&r.length){res=r;break}}catch(e){}}
  if(tok!==NW.tok)return;NW.busy=false;
  if(res)NW.items=res.slice(0,40);else{NW.items=[];NW.err='ニュースを取得できませんでした。通信を確認して、もう一度お試しください。'}
- if(LS.news)refreshList(LS.news);
+ if(LS.news){LS.news.animNext=true;refreshList(LS.news)}
 }
 function nwTime(d){const t=new Date(d);if(isNaN(t))return '';return (t.getMonth()+1)+'/'+t.getDate()+'<br>'+pad(t.getHours())+':'+pad(t.getMinutes())}
 function newsRows(){
  const R=[{t:'cat',label:'NHKニュース',c:['#7ac8ff','#1a64d0']},
   {label:'分野',val:NCAT.find(c=>c[0]===NW.cat)[1],ind:true,next:()=>{NW.cat=cyc(NCAT.map(c=>c[0]),NW.cat,1);newsFetch()},prev:()=>{NW.cat=cyc(NCAT.map(c=>c[0]),NW.cat,-1);newsFetch()},desc:'ニュースの分野を切り替えます。'},
   {label:'最新の情報に更新',ind:true,act:newsFetch,desc:'ニュースを取得し直します。'}];
- if(NW.busy)R.push({t:'empty',html:'ニュースを取得しています…'});
+ if(NW.busy)R.push({t:'empty',html:'<i class="spin"></i>ニュースを取得しています…'});
  else if(NW.err)R.push({t:'empty',html:esc(NW.err)});
  else NW.items.forEach(n=>R.push({t:'nw',n:n,act:()=>newsDetail(n),desc:n.title}));
  return R;
@@ -693,6 +779,7 @@ function mountList(cont,key,build,opt){
 function refreshList(L,first){
  const st=L.cont.scrollTop;L.rows=L.build();L.cont.innerHTML='';
  if(L.sel<0||!L.rows[L.sel]||L.rows[L.sel].t==='cat'||L.rows[L.sel].t==='text')L.sel=L.rows.findIndex(r=>r.act||r.next);
+ const ani=first||L.animNext;L.animNext=false;
  L.rows.forEach((r,i)=>{
   let e;
   if(r.t==='cat'){e=el('div','lcat','<div class="ci" style="background:radial-gradient(circle at 35% 25%,'+r.c[0]+','+r.c[1]+');border:8px solid #f4f0f4">'+ic(catIc(r.label))+'</div>'+esc(r.label))}
@@ -706,6 +793,7 @@ function refreshList(L,first){
    e.addEventListener('click',ev=>{L.sel=i;sfx('ok');if(ev.target.closest('.pv')&&r.prev)r.prev();else if(r.act)r.act();else if(r.next)r.next();refreshList(L)});
   }
   if((r.t==='prog'||r.t==='yt'||r.t==='nw')&&i===L.sel)e.classList.add('sel');
+  if(ani){e.classList.add('rin');e.style.setProperty('--d',Math.min(i,16)*38+'ms')}
   L.cont.appendChild(e);r.el=e;
  });
  L.cont.scrollTop=st;
@@ -872,11 +960,11 @@ function ytShow(){
  $('#scnt').textContent=YS.busy?'検索中…':(YS.err?'':YS.res.length+'件');
  L.build=()=>{
   if(YS.err==='nokey')return [{t:'empty',html:'YouTube Data APIキーが未設定です。<br>設定の「YouTube」でAPIキーを入れると検索できます。'}];
-  if(YS.busy)return [{t:'empty',html:'YouTubeを検索しています…'}];
+  if(YS.busy)return [{t:'empty',html:'<i class="spin"></i>YouTubeを検索しています…'}];
   if(YS.err)return [{t:'empty',html:'検索できませんでした。<br><small>'+esc(YS.err)+'</small>'}];
   if(!YS.res.length)return [{t:'empty',html:'見つかりませんでした。'}];
   return YS.res.map(v=>({t:'yt',v:v,act:()=>ytDetail(v),desc:v.title}))};
- refreshList(L);if(LS.sq)refreshList(LS.sq);$('#rlist').scrollTop=0;
+ L.animNext=true;refreshList(L);if(LS.sq)refreshList(LS.sq);$('#rlist').scrollTop=0;
 }
 function ytDetail(v){
  openModal('<h2>'+esc(v.title)+'</h2><div class="meta">'+(v.live?'<span class="lv-tag">LIVE</span> ':'')+esc(v.ch)+'</div><p>'+esc(v.desc.slice(0,140))+'</p><div class="btns" id="dbt"></div>',cd=>{
@@ -920,6 +1008,7 @@ function setRows(){
  row('デザインテーマ',THEMES.find(t=>t[0]===cfg.theme)[1],()=>{const i=THEMES.findIndex(t=>t[0]===cfg.theme);cfg.theme=THEMES[(i+1)%3][0];save();applyAll()},()=>{const i=THEMES.findIndex(t=>t[0]===cfg.theme);cfg.theme=THEMES[(i+2)%3][0];save();applyAll()},'画面の配色を切り替えます。');
  row('セーフエリア設定',cfg.safe+'%',()=>{cfg.safe=opt([100,95,90,85,80],cfg.safe,1);save();applyAll()},()=>{cfg.safe=opt([100,95,90,85,80],cfg.safe,-1);save();applyAll()},'画面の端が見切れるときは、数字を小さくして内側に寄せます。');
  row('文字の大きさ',{.9:'小',1:'標準',1.12:'大'}[cfg.fs],()=>{cfg.fs=opt([.9,1,1.12],cfg.fs,1);save();applyAll()},()=>{cfg.fs=opt([.9,1,1.12],cfg.fs,-1);save();applyAll()},'文字の大きさを変えます。');
+ tg('アニメーション','anim','画面の切り替えや、ボタンの動きなどのアニメーションを切り替えます。重いときはOFFにしてください。');
  tg('背景のコイン','coins','背景に舞うコインの表示を切り替えます。');
  tg('時計の24時間表示','clock24','OFFで午前/午後の表示になります。');
  row('全画面表示',isFull()?'全画面中':'通常',toggleFull,toggleFull,'ブラウザのバーを消して全画面にします。iPadのSafariで切り替えられないときは、共有ボタンから「ホーム画面に追加」して、そこから開くと全画面になります。');
@@ -948,7 +1037,7 @@ function setRows(){
  cat('天気(マスコット)',['#ffd36a','#c07a10']);
  row('天気の地域',cfg.warea,()=>{cfg.warea=cyc(WAREA.map(a=>a[0]),cfg.warea,1);save();loadWeather()},()=>{cfg.warea=cyc(WAREA.map(a=>a[0]),cfg.warea,-1);save();loadWeather()},'マスコットがしゃべる天気の地域です。天気データ:Open-Meteo');
  cat('NHK番組表(本物)',['#7ac8ff','#1a64d0']);
- row('NHK本物の番組表',cfg.nhkOn!==false?'ON':'OFF',()=>{cfg.nhkOn=cfg.nhkOn===false;save();nhkReset()},()=>{cfg.nhkOn=cfg.nhkOn===false;save();nhkReset()},'ONで1ch・2chがNHK総合・Eテレの本物の番組表になります。データはGitHub Actionsが1日3回自動で取得します。');
+ row('NHK本物の番組表',cfg.nhkOn===true?'ON':'OFF',()=>{cfg.nhkOn=!cfg.nhkOn;save();nhkReset()},()=>{cfg.nhkOn=!cfg.nhkOn;save();nhkReset()},'ONで1ch・2chがNHK総合・Eテレの本物の番組表になります。データはGitHub Actionsが1日3回自動で取得します。');
  row('NHK番組表APIキー',cfg.nhkKey?'設定済み('+cfg.nhkKey.slice(0,4)+'…)':'未設定',null,null,'通常は入れなくて大丈夫です(キーはGitHubのSecretsに入れます)。直接取得を試したいときだけ入れます。',()=>askText('NHK番組表APIキー(空で削除)',cfg.nhkKey,v=>{cfg.nhkKey=v;save();nhkReset();refreshList(LS.set)},'キーを貼り付け'));
  row('NHKの地域',(NHKAREA.find(a=>a[0]===cfg.nhkArea)||NHKAREA[0])[1],()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,1);save();nhkReset()},()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,-1);save();nhkReset()},'見る地域を選びます。越谷なら「東京(関東)」です。');
  row('NHK番組表の状態',!cfg.nhkKey?'キー未設定':NHK.busy?'取得中…':NHK.st==='ok'?'取得できています':NHK.st==='err'?'エラー':'未取得',null,null,NHK.err?'エラー内容:'+NHK.err:'タップで取得し直します。番組表データの提供:NHK(NHK番組表API)',()=>{if(!cfg.nhkKey){toast('先にAPIキーを入れてください。');return}if(NHK.err&&!NHK.busy){openModal('<h2>NHK番組表のエラー内容</h2><p style="white-space:pre-wrap;font-size:18px;word-break:break-all">'+esc(NHK.err)+'</p><div class="btns" id="dbt"></div>',cd=>{const b=$('#dbt',cd);const r=el('button','btn','もう一度取得');r.onclick=()=>{closeModal();nhkReset()};b.appendChild(r);const x=el('button','btn g','閉じる');x.onclick=closeModal;b.appendChild(x)});return}nhkReset();toast('取得し直しています。')});
@@ -1038,7 +1127,8 @@ function setCh(n,silent,keep){
  $('#live').classList.toggle('yt',!!LV.tmp);if(LV.tmp)$('#lvMenu').innerHTML=ic('tv')+'チャンネルに割り当て';
  const yt=$('#lvyt');if(url){yt.src=url;yt.style.display='block'}else{yt.src='about:blank';yt.style.display='none'}
  LV.gen='';
- if(!silent){const o=$('#lvosd');o.textContent=pad(n)+'  '+c.name;o.style.display='block';clearTimeout(LV.osdT);LV.osdT=setTimeout(()=>o.style.display='none',2200);sfx('move')}
+ if(!silent&&cfg.anim!==false){const z=$('#zapfx');z.classList.remove('on');void z.offsetWidth;z.classList.add('on')}
+ if(!silent){const o=$('#lvosd');o.style.display='none';void o.offsetWidth;o.textContent=pad(n)+'  '+c.name;o.style.display='block';clearTimeout(LV.osdT);LV.osdT=setTimeout(()=>o.style.display='none',2200);sfx('move')}
  lvInfo();
 }
 function zap(d){const l=visCh(),i=l.findIndex(c=>c.n===LV.ch);setCh(l[(i+d+l.length)%l.length].n)}
