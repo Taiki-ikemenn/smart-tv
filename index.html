@@ -240,8 +240,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 <script>
 (function(){
 'use strict';
-const VERSION='2.0.1';
+const VERSION='2.0.2';
 const CHANGELOG=[
+ {v:'2.0.2',d:'2026-12-27',items:['NHK番組表のエラー内容を詳しく表示(設定のNHK番組表の状態を押す)']},
  {v:'2.0.1',d:'2026-12-27',items:['NHK番組表の取得を改善(直接接続できない場合は中継を試し、エラー内容を詳しく表示)']},
  {v:'2.0.0',d:'2026-12-27',items:['ホームに「ニュース」を追加(NHK NEWS WEBの最新記事。分野を切り替えられます)','マスコットは時間と天気だけを、敬語や単語で話すように変更','マスコットの頭の飾りを削除','天気の地域を設定から選べるようにしました']},
  {v:'1.2.0',d:'2026-12-27',items:['NHK番組表APIに対応(1ch=NHK総合、2ch=Eテレの本物の番組表。キーと地域は設定から)','民放チャンネルはこれまでどおりデモ番組']},
@@ -353,15 +354,15 @@ function isReal(n){return nhkOn()&&!!NHKSV[n]&&NHK.st==='ok'}
 function applyChNames(){const on=nhkOn();CH[0].name=on?'NHK総合':'スマテレ総合';CH[0].short=on?'NHK総合':'総合';CH[1].name=on?'NHK Eテレ':'スマテレ教育';CH[1].short=on?'Eテレ':'教育'}
 function nhkJsonp(url){return new Promise((res,rej)=>{const cb='nhkcb'+Math.random().toString(36).slice(2),sc=document.createElement('script');let done=false;
  const end=()=>{done=true;delete window[cb];sc.remove()};
- window[cb]=d=>{end();res(d)};sc.onerror=()=>{if(!done){end();rej(new Error('jsonp'))}};setTimeout(()=>{if(!done){end();rej(new Error('jsonp'))}},7000);
+ window[cb]=d=>{end();res(d)};sc.onerror=()=>{if(!done){end();rej(new Error('jsonp'))}};setTimeout(()=>{if(!done){end();rej(new Error('jsonp'))}},3000);
  sc.src=url+'&callback='+cb;document.head.appendChild(sc)})}
 async function nhkGet(url){
- let direct;
- try{const r=await fetch(url);if(!r.ok){const e=new Error('HTTP '+r.status+(r.status===401||r.status===403?'(APIキーが違うか、無効です)':r.status===404?'(地域や日付が違います)':''));e.http=1;throw e}return await r.json()}
- catch(e){if(e.http)throw e;direct=e}
- try{return await nhkJsonp(url)}catch(e){}
- try{const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));if(r.ok){const j=await r.json();if(j&&j.list)return j;if(j&&j.fault)throw new Error('キーが無効です')}}catch(e){if(e.message==='キーが無効です')throw e}
- throw new Error('ブラウザからNHKに接続できませんでした(通信またはCORS制限)')}
+ const dg=[];const safe=x=>String(x&&x.message||x);
+ try{const r=await fetch(url);if(!r.ok){let t='';try{t=(await r.text()).slice(0,120)}catch(e){}dg.push('直接: HTTP '+r.status+' '+t);const e=new Error('HTTP '+r.status+(r.status===401||r.status===403?'(APIキーが違うか、無効です)':r.status===404?'(地域や日付が違います)':'')+' '+t);e.http=1;throw e}return await r.json()}
+ catch(e){if(e.http)throw e;dg.push('直接: '+safe(e))}
+ try{return await nhkJsonp(url)}catch(e){dg.push('JSONP: 失敗')}
+ try{const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));const t=await r.text();if(r.ok){try{const j=JSON.parse(t);if(j&&j.list)return j;dg.push('中継: '+t.slice(0,120))}catch(x){dg.push('中継: JSONではない '+t.slice(0,80))}}else dg.push('中継: HTTP '+r.status+' '+t.slice(0,80))}catch(e){dg.push('中継: '+safe(e))}
+ const e=new Error('NHKに接続できませんでした。\n'+dg.join('\n'));e.dg=dg;throw e}
 function loadRaw(date){const k=cfg.nhkArea+'|'+date;if(RAW[k])return RAW[k];
  RAW[k]=Promise.all(Object.keys(NHKSV).map(n=>nhkGet('https://api.nhk.or.jp/v2/pg/list/'+cfg.nhkArea+'/'+NHKSV[n]+'/'+date+'.json?key='+encodeURIComponent(cfg.nhkKey)).then(j=>{const l=(j.list&&j.list[NHKSV[n]])||[];return [+n,l]}))).then(a=>{const o={};a.forEach(x=>o[x[0]]=x[1]);return o});
  RAW[k].catch(e=>{delete RAW[k]});return RAW[k]}
@@ -944,7 +945,7 @@ function setRows(){
  cat('NHK番組表(本物)',['#7ac8ff','#1a64d0']);
  row('NHK番組表APIキー',cfg.nhkKey?'設定済み('+cfg.nhkKey.slice(0,4)+'…)':'未設定',null,null,'NHK番組表API(api-portal.nhk.or.jp で無料登録)のキーを入れると、1ch・2chがNHK総合・Eテレの本物の番組表になります。民放はデモ番組のままです。',()=>askText('NHK番組表APIキー(空で削除)',cfg.nhkKey,v=>{cfg.nhkKey=v;save();nhkReset();refreshList(LS.set)},'キーを貼り付け'));
  row('NHKの地域',(NHKAREA.find(a=>a[0]===cfg.nhkArea)||NHKAREA[0])[1],()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,1);save();nhkReset()},()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,-1);save();nhkReset()},'見る地域を選びます。越谷なら「東京(関東)」です。');
- row('NHK番組表の状態',!cfg.nhkKey?'キー未設定':NHK.busy?'取得中…':NHK.st==='ok'?'取得できています':NHK.st==='err'?'エラー':'未取得',null,null,NHK.err?'エラー内容:'+NHK.err:'タップで取得し直します。番組表データの提供:NHK(NHK番組表API)',()=>{if(!cfg.nhkKey){toast('先にAPIキーを入れてください。');return}nhkReset();toast('取得し直しています。')});
+ row('NHK番組表の状態',!cfg.nhkKey?'キー未設定':NHK.busy?'取得中…':NHK.st==='ok'?'取得できています':NHK.st==='err'?'エラー':'未取得',null,null,NHK.err?'エラー内容:'+NHK.err:'タップで取得し直します。番組表データの提供:NHK(NHK番組表API)',()=>{if(!cfg.nhkKey){toast('先にAPIキーを入れてください。');return}if(NHK.err&&!NHK.busy){openModal('<h2>NHK番組表のエラー内容</h2><p style="white-space:pre-wrap;font-size:18px;word-break:break-all">'+esc(NHK.err)+'</p><div class="btns" id="dbt"></div>',cd=>{const b=$('#dbt',cd);const r=el('button','btn','もう一度取得');r.onclick=()=>{closeModal();nhkReset()};b.appendChild(r);const x=el('button','btn g','閉じる');x.onclick=closeModal;b.appendChild(x)});return}nhkReset();toast('取得し直しています。')});
  cat('YouTube',['#ff7a7a','#c01818']);
  row('YouTube Data APIキー',cfg.ytKey?'設定済み('+cfg.ytKey.slice(0,4)+'…)':'未設定',null,null,'検索で使うAPIキーです。Google Cloudで「YouTube Data API v3」を有効にしてキーを作り、HTTPリファラーを自分のサイト(github.io)に制限しておくと安全です。このiPadの中にだけ保存されます。',()=>askText('YouTube Data APIキー(空で削除)',cfg.ytKey,v=>{cfg.ytKey=v;save();refreshList(LS.set)},'AIza...'));
  row('APIキーをテスト',cfg.ytKey?'タップで確認':'キー未設定',null,null,'実際にYouTubeへ問い合わせて、キーが使えるか確認します。',async()=>{if(!cfg.ytKey){toast('先にAPIキーを入れてください。');return}
