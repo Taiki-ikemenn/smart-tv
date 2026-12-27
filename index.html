@@ -239,8 +239,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 <script>
 (function(){
 'use strict';
-const VERSION='1.1.0';
+const VERSION='1.1.1';
 const CHANGELOG=[
+ {v:'1.1.1',d:'2026-12-27',items:['設定に「全画面表示」を追加']},
  {v:'1.1.0',d:'2026-12-25',items:['YouTube Data APIに対応(検索で動画・ライブ配信を探して、すぐ見る/チャンネルに割り当て)','文字のマークをやめて、SVGアイコンに統一','かわいい丸ゴシックのフォントに変更','ホーム画面に追加したときのアイコンとロゴを追加','マスコットの顔を線画っぽく変更']},
  {v:'1.0.0',d:'2026-12-25',items:['スマテレの最初のバージョン','番組ライブ・番組表・予約・検索・設定','棒人間マスコットがしゃべって動く','アップデート機能(更新の確認・再読み込み・更新履歴)']}
 ];
@@ -822,6 +823,7 @@ function setRows(){
  row('文字の大きさ',{.9:'小',1:'標準',1.12:'大'}[cfg.fs],()=>{cfg.fs=opt([.9,1,1.12],cfg.fs,1);save();applyAll()},()=>{cfg.fs=opt([.9,1,1.12],cfg.fs,-1);save();applyAll()},'文字の大きさを変えます。');
  tg('背景のコイン','coins','背景に舞うコインの表示を切り替えます。');
  tg('時計の24時間表示','clock24','OFFで午前/午後の表示になります。');
+ row('全画面表示',isFull()?'全画面中':'通常',toggleFull,toggleFull,'ブラウザのバーを消して全画面にします。iPadのSafariで切り替えられないときは、共有ボタンから「ホーム画面に追加」して、そこから開くと全画面になります。');
  cat('サウンドの設定',['#ffd36a','#c07a10']);
  tg('BGM','bgm','メニュー画面のBGMを再生します(番組ライブ中は止まります)。',()=>{bgmSync();updateTiles()});
  row('BGM音量',cfg.bgmVol+'%',()=>{cfg.bgmVol=Math.min(100,cfg.bgmVol+10);save();bgmSync()},()=>{cfg.bgmVol=Math.max(0,cfg.bgmVol-10);save();bgmSync()},'左右ボタンで10%ずつ変えられます。');
@@ -850,6 +852,13 @@ function setRows(){
   try{const r=await fetch('https://www.googleapis.com/youtube/v3/videos?part=id&chart=mostPopular&maxResults=1&key='+encodeURIComponent(cfg.ytKey)),j=await r.json();toast(j.error?'使えませんでした:'+j.error.message:'使えます。')}catch(e){toast('通信できませんでした。')}});
  return R;
 }
+function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement||navigator.standalone||matchMedia('(display-mode: fullscreen)').matches)}
+function toggleFull(){const d=document,e=d.documentElement;
+ try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+ else if(e.requestFullscreen||e.webkitRequestFullscreen){const p=(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(p&&p.catch)p.catch(()=>toast('全画面にできませんでした。ホーム画面に追加して開いてください。'))}
+ else toast('このブラウザでは全画面にできません。ホーム画面に追加して開いてください。')}catch(x){toast('全画面にできませんでした。')}
+ setTimeout(()=>{if(S.scr==='set')refreshList(LS.set)},400)}
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{if(S.scr==='set'&&LS.set)refreshList(LS.set)}));
 function applyAll(){layout();bgmSync();updateTiles();if(S.scr==='home')placeRing();if(S.scr==='set')refreshList(LS.set);mcv.classList.toggle('on',cfg.mascot&&(S.scr==='home'||S.scr==='talk'));if(!cfg.mascot)bub.classList.remove('on');clockTick()}
 function chRows(){
  const R=[{t:'cat',label:'チャンネル設定',c:['#9ae860','#2c8a14']}];
