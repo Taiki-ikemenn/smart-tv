@@ -239,8 +239,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 <script>
 (function(){
 'use strict';
-const VERSION='1.1.1';
+const VERSION='1.2.0';
 const CHANGELOG=[
+ {v:'1.2.0',d:'2026-12-27',items:['NHK番組表APIに対応(1ch=NHK総合、2ch=Eテレの本物の番組表。キーと地域は設定から)','民放チャンネルはこれまでどおりデモ番組']},
  {v:'1.1.1',d:'2026-12-27',items:['設定に「全画面表示」を追加']},
  {v:'1.1.0',d:'2026-12-25',items:['YouTube Data APIに対応(検索で動画・ライブ配信を探して、すぐ見る/チャンネルに割り当て)','文字のマークをやめて、SVGアイコンに統一','かわいい丸ゴシックのフォントに変更','ホーム画面に追加したときのアイコンとロゴを追加','マスコットの顔を線画っぽく変更']},
  {v:'1.0.0',d:'2026-12-25',items:['スマテレの最初のバージョン','番組ライブ・番組表・予約・検索・設定','棒人間マスコットがしゃべって動く','アップデート機能(更新の確認・再読み込み・更新履歴)']}
@@ -266,7 +267,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ===================== 設定 ===================== */
 const KEY='smatere.v1';
 const DEF={theme:'white',safe:95,fs:1,coins:true,clock24:false,bgm:true,bgmVol:60,sfx:true,zoom:1,gridStart:'now',genreColor:true,
- chHide:{},chOrder:[1,2,4,5,6,7,8,9],chYT:{},lead:3,auto:false,mascot:true,mname:'ぼうくん',voice:true,chat:2,autoUpd:true,lastCh:1,ytKey:'',chYTt:{},resv:[],hist:[],lastCheck:0,latest:''};
+ chHide:{},chOrder:[1,2,4,5,6,7,8,9],chYT:{},lead:3,auto:false,mascot:true,mname:'ぼうくん',voice:true,chat:2,autoUpd:true,lastCh:1,nhkKey:'',nhkArea:'130',ytKey:'',chYTt:{},resv:[],hist:[],lastCheck:0,latest:''};
 let cfg=JSON.parse(JSON.stringify(DEF));
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
@@ -339,7 +340,42 @@ function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
 const dayCache={};
+/* ---- NHK番組表API(本物) ---- */
+const NHKSV={1:'g1',2:'e1'};
+const NHKAREA=[['130','東京(関東)'],['110','さいたま'],['120','千葉'],['140','横浜'],['100','前橋'],['090','宇都宮'],['080','水戸'],['010','札幌'],['040','仙台'],['230','名古屋'],['270','大阪'],['340','広島'],['400','福岡']];
+const NHKG={'01':'ニュース','02':'スポーツ','03':'情報','04':'ドラマ','05':'音楽','06':'バラエティ','07':'映画','08':'アニメ','09':'ドキュメンタリー','10':'音楽','11':'教育','12':'教育'};
+const RAW={},REAL={},NHK={st:'',err:'',busy:0};
+function nhkOn(){return !!cfg.nhkKey}
+function isReal(n){return nhkOn()&&!!NHKSV[n]&&NHK.st==='ok'}
+function applyChNames(){const on=nhkOn();CH[0].name=on?'NHK総合':'スマテレ総合';CH[0].short=on?'NHK総合':'総合';CH[1].name=on?'NHK Eテレ':'スマテレ教育';CH[1].short=on?'Eテレ':'教育'}
+function nhkGet(url){return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>new Promise((res,rej)=>{
+ const cb='nhkcb'+Math.random().toString(36).slice(2),sc=document.createElement('script');let done=false;
+ const end=()=>{done=true;delete window[cb];sc.remove()};
+ window[cb]=d=>{end();res(d)};sc.onerror=()=>{if(!done){end();rej(e)}};setTimeout(()=>{if(!done){end();rej(e)}},9000);
+ sc.src=url+'&callback='+cb;document.head.appendChild(sc)}))}
+function loadRaw(date){const k=cfg.nhkArea+'|'+date;if(RAW[k])return RAW[k];
+ RAW[k]=Promise.all(Object.keys(NHKSV).map(n=>nhkGet('https://api.nhk.or.jp/v2/pg/list/'+cfg.nhkArea+'/'+NHKSV[n]+'/'+date+'.json?key='+encodeURIComponent(cfg.nhkKey)).then(j=>{const l=(j.list&&j.list[NHKSV[n]])||[];return [+n,l]}))).then(a=>{const o={};a.forEach(x=>o[x[0]]=x[1]);return o});
+ RAW[k].catch(e=>{delete RAW[k]});return RAW[k]}
+function jmin(iso,date){return Math.round((new Date(iso)-new Date(date+'T00:00:00+09:00'))/60000)}
+async function loadReal(date){
+ if(!nhkOn()||REAL[date]!==undefined)return;REAL[date]=null;NHK.busy++;
+ try{const [a,b]=await Promise.all([loadRaw(addDays(date,-1)),loadRaw(date)]);const out={};
+  Object.keys(NHKSV).forEach(n=>{n=+n;const src=(a[n]||[]).concat(b[n]||[]),seen={},l=[];
+   src.forEach(x=>{if(seen[x.id])return;seen[x.id]=1;let st=jmin(x.start_time,date),en=jmin(x.end_time,date);if(en<=0||st>=1440)return;st=Math.max(0,st);en=Math.min(1440,en);if(en<=st)return;
+    const g=((x.genres&&x.genres[0])||'').slice(0,2);
+    l.push({ch:n,date:date,start:st,end:en,title:x.title||'(番組名なし)',genre:NHKG[g]||'情報',desc:[x.subtitle,x.content].filter(Boolean).join(' '),cast:x.act?String(x.act).split(/[、,　 ]+/).filter(Boolean).slice(0,6):[],ep:1,real:1})});
+   l.sort((p,q)=>p.start-q.start);const f=[];let cur=0;
+   l.forEach(p=>{if(p.start<cur)p.start=cur;if(p.end<=p.start)return;if(p.start>cur)f.push({ch:n,date:date,start:cur,end:p.start,title:'(番組情報なし)',genre:'情報',desc:'この時間の番組情報はありません。',cast:[],ep:1,real:1});f.push(p);cur=p.end});
+   if(cur<1440)f.push({ch:n,date:date,start:cur,end:1440,title:'(番組情報なし)',genre:'情報',desc:'この時間の番組情報はありません。',cast:[],ep:1,real:1});
+   f.forEach(p=>p.id=date+'|'+n+'|'+p.start);out[n]=f});
+  REAL[date]=out;NHK.st='ok';NHK.err='';delete dayCache[date];
+ }catch(e){delete REAL[date];NHK.st='err';NHK.err=String(e.message||e);if(!NHK.warned){NHK.warned=1;toast('NHKの番組表を取得できませんでした。設定を確認してください。')}}
+ NHK.busy--;applyChNames();realRefresh();
+}
+function realRefresh(){try{if(S.scr==='home')updateTiles();if(S.scr==='guide')renderGrid();if(S.scr==='search'&&LS.sr&&SQ.src!=='yt')runSearch();if(S.scr==='resv'&&LS.resv)refreshList(LS.resv);if(S.scr==='set'&&LS.set)refreshList(LS.set);if(S.live)lvInfo()}catch(e){}}
+function nhkReset(){Object.keys(RAW).forEach(k=>delete RAW[k]);Object.keys(REAL).forEach(k=>delete REAL[k]);Object.keys(dayCache).forEach(k=>delete dayCache[k]);NHK.st='';NHK.err='';NHK.warned=0;applyChNames();if(nhkOn())loadReal(todayKey());realRefresh()}
 function genDay(date){
+ if(nhkOn()&&REAL[date]===undefined)loadReal(date);
  if(dayCache[date])return dayCache[date];
  const out={};
  CH.forEach(c=>{
@@ -361,6 +397,7 @@ function genDay(date){
   }
   out[c.n]=list;
  });
+ if(REAL[date])Object.keys(REAL[date]).forEach(n=>{out[n]=REAL[date][n]});
  dayCache[date]=out;return out;
 }
 const progAt=(ch,date,min)=>genDay(date)[ch].find(p=>min>=p.start&&min<p.end);
@@ -612,7 +649,7 @@ function refreshList(L,first){
  L.cont.scrollTop=st;
  const cur=L.rows[L.sel];if(cur&&cur.desc)setDesc(cur.desc);else if(first)setDesc(L.opt.desc||'');
 }
-function catIc(l){return /YouTube/.test(l)?'yt':/チャンネル/.test(l)?'tv':/サウンド/.test(l)?'note':/アップデート/.test(l)?'up':/更新履歴/.test(l)?'menu':/画面/.test(l)?'grid':/おしゃべり/.test(l)?'bell':'menu'}
+function catIc(l){return /NHK/.test(l)?'tv':/YouTube/.test(l)?'yt':/チャンネル/.test(l)?'tv':/サウンド/.test(l)?'note':/アップデート/.test(l)?'up':/更新履歴/.test(l)?'menu':/画面/.test(l)?'grid':/おしゃべり/.test(l)?'bell':'menu'}
 function progRow(p,cancel){
  const c=chOf(p.ch),e=el('div','lrow prow');
  e.innerHTML='<div class="pc" style="background:'+c.col+'">'+p.ch+'</div><div class="pt">'+fmtD(p.date)+'<br>'+fmtT(p.start)+'-'+fmtT(p.end)+'</div><div class="pn"><span>'+esc(p.title)+'</span><small>'+esc(c.name)+' / '+p.genre+'</small></div>'+(isRsv(p.id)&&!cancel?'<div class="rb">'+ic('bell')+'</div>':'')+(cancel?'<button class="xb">'+ic('x')+'取消</button>':'');
@@ -846,6 +883,10 @@ function setRows(){
  row('アップデート','v'+VERSION,null,null,'更新の確認、再読み込み、更新履歴を見ます。',()=>go('update'));
  tg('自動で更新を確認','autoUpd','起動時と30分ごとに、新しいバージョンがないか確認します。');
  row('設定の初期化','',null,null,'設定をすべて初期状態に戻します(予約は残ります)。',()=>confirmBox('設定を初期化しますか？',()=>{const rs=cfg.resv;cfg=JSON.parse(JSON.stringify(DEF));cfg.resv=rs;save();applyAll();toast('初期化しました')}));
+ cat('NHK番組表(本物)',['#7ac8ff','#1a64d0']);
+ row('NHK番組表APIキー',cfg.nhkKey?'設定済み('+cfg.nhkKey.slice(0,4)+'…)':'未設定',null,null,'NHK番組表API(api-portal.nhk.or.jp で無料登録)のキーを入れると、1ch・2chがNHK総合・Eテレの本物の番組表になります。民放はデモ番組のままです。',()=>askText('NHK番組表APIキー(空で削除)',cfg.nhkKey,v=>{cfg.nhkKey=v;save();nhkReset();refreshList(LS.set)},'キーを貼り付け'));
+ row('NHKの地域',(NHKAREA.find(a=>a[0]===cfg.nhkArea)||NHKAREA[0])[1],()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,1);save();nhkReset()},()=>{cfg.nhkArea=cyc(NHKAREA.map(a=>a[0]),cfg.nhkArea,-1);save();nhkReset()},'見る地域を選びます。越谷なら「東京(関東)」です。');
+ row('NHK番組表の状態',!cfg.nhkKey?'キー未設定':NHK.busy?'取得中…':NHK.st==='ok'?'取得できています':NHK.st==='err'?'エラー':'未取得',null,null,NHK.err?'エラー内容:'+NHK.err:'タップで取得し直します。番組表データの提供:NHK(NHK番組表API)',()=>{if(!cfg.nhkKey){toast('先にAPIキーを入れてください。');return}nhkReset();toast('取得し直しています。')});
  cat('YouTube',['#ff7a7a','#c01818']);
  row('YouTube Data APIキー',cfg.ytKey?'設定済み('+cfg.ytKey.slice(0,4)+'…)':'未設定',null,null,'検索で使うAPIキーです。Google Cloudで「YouTube Data API v3」を有効にしてキーを作り、HTTPリファラーを自分のサイト(github.io)に制限しておくと安全です。このiPadの中にだけ保存されます。',()=>askText('YouTube Data APIキー(空で削除)',cfg.ytKey,v=>{cfg.ytKey=v;save();refreshList(LS.set)},'AIza...'));
  row('APIキーをテスト',cfg.ytKey?'タップで確認':'キー未設定',null,null,'実際にYouTubeへ問い合わせて、キーが使えるか確認します。',async()=>{if(!cfg.ytKey){toast('先にAPIキーを入れてください。');return}
@@ -941,7 +982,7 @@ function note(c,x,y,sz){c.save();c.translate(x,y);c.scale(sz/24,sz/24);c.lineWid
 function spark(c,x,y,r){c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,d=i%2?r*.3:r;c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}c.closePath();c.fill()}
 function lvInfo(){
  const c=chOf(LV.ch),p=nowProg(LV.ch),nx=nextProg(p),m=nowMin()+new Date().getSeconds()/60;
- $('#lvinfo').innerHTML='<div class="m">'+pad(c.n)+'ch '+esc(c.name)+(LV.tmp?'(YouTube検索)':cfg.chYT[c.n]?'(YouTube)':'(デモ放送)')+'</div><div class="t">'+esc(LV.tmp?LV.tmp.title:p.title)+'</div><div class="m">'+fmtT(p.start)+' - '+fmtT(p.end)+' / '+p.genre+'　次：'+fmtT(nx.start)+' '+esc(nx.title)+'</div>';
+ $('#lvinfo').innerHTML='<div class="m">'+pad(c.n)+'ch '+esc(c.name)+(LV.tmp?'(YouTube検索)':cfg.chYT[c.n]?'(YouTube)':isReal(c.n)?'(番組表:NHK・映像:デモ)':'(デモ放送)')+'</div><div class="t">'+esc(LV.tmp?LV.tmp.title:p.title)+'</div><div class="m">'+fmtT(p.start)+' - '+fmtT(p.end)+' / '+p.genre+'　次：'+fmtT(nx.start)+' '+esc(nx.title)+'</div>';
  $('#lvprog i').style.width=Math.min(100,Math.max(0,(m-p.start)/(p.end-p.start)*100))+'%';
  $('#lvstrip').innerHTML=visCh().map(cc=>{const q=nowProg(cc.n);return '<div class="lvc'+(cc.n===LV.ch?' on':'')+'" data-ch="'+cc.n+'"><b>'+pad(cc.n)+' '+esc(cc.short)+'</b><span>'+esc(q.title)+'</span><i><u style="width:'+Math.min(100,(m-q.start)/(q.end-q.start)*100)+'%"></u></i></div>'}).join('');
  $$('.lvc').forEach(e=>e.addEventListener('click',ev=>{ev.stopPropagation();setCh(+e.dataset.ch);resetUiT()}));
@@ -1070,6 +1111,7 @@ setTimeout(()=>{say(lineFor('greet'),{act:'wave'})},900);
 if(cfg.autoUpd)setTimeout(()=>checkUpdate(false),2500);
 setTimeout(watchResv,1500);
 requestAnimationFrame(loop);
+applyChNames();
 window.__tv={S:S,cfg:cfg,go:go,startLive:startLive,say:say,openScr:openScr,M:M};
 })();
 </script>
